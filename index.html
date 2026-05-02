@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>618凑单计算器</title>
+<title>智能凑单助手 - 全年最强网购省钱工具</title>
 <style>
 :root{
   --pink:#FF6B81;--pink-l:#FFF0F2;--pink-d:#E84566;
@@ -257,13 +257,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
 </head>
 <body>
 
+
 <div class="celebrate" id="celebrate"></div>
 <div class="toast" id="toast"></div>
 
 <!-- Hero -->
 <div class="hero">
   <div class="hero-greet" id="heroGreet">☀️ 下午好</div>
-  <div class="hero-title">618凑单计算器</div>
+  <div class="hero-title">智能凑单助手</div>
   <div class="hero-sub">粘贴链接 · 自动分组 · 算出最优方案</div>
 </div>
 
@@ -1114,6 +1115,814 @@ function celebrate() {
   }
   setTimeout(() => { el.classList.remove('show'); el.innerHTML = ''; }, 2000);
 }
+</script>
+
+<script>
+
+
+// ===== 智能凑单算法 =====
+function findBestFill(gap, items, maxItems=3) {
+  if (!items.length || gap <= 0) return [];
+  var sorted = items.slice().sort(function(a,b){return a.price-b.price;});
+  var results = [];
+  var single = sorted.find(function(i){return i.price >= gap;});
+  if (single) results.push({items:[single],total:single.price,waste:single.price-gap,efficiency:gap/single.price});
+  for (var i=0;i<sorted.length&&i<20;i++) {
+    for (var j=i+1;j<sorted.length&&j<20;j++) {
+      var total = sorted[i].price+sorted[j].price;
+      if (total>=gap) results.push({items:[sorted[i],sorted[j]],total:total,waste:total-gap,efficiency:gap/total});
+    }
+  }
+  for (var a=0;a<Math.min(15,sorted.length);a++) {
+    for (var b=a+1;b<Math.min(15,sorted.length);b++) {
+      for (var c=b+1;c<Math.min(15,sorted.length);c++) {
+        var t3 = sorted[a].price+sorted[b].price+sorted[c].price;
+        if (t3>=gap&&t3<=gap*1.5) results.push({items:[sorted[a],sorted[b],sorted[c]],total:t3,waste:t3-gap,efficiency:gap/t3});
+      }
+    }
+  }
+  var seen = {};
+  results = results.filter(function(r){
+    var k = r.total.toFixed(2);
+    if (seen[k]) return false;
+    seen[k]=true;
+    return true;
+  });
+  results.sort(function(a,b){return b.efficiency-a.efficiency;});
+  return results.slice(0,3);
+}
+
+var ACTIVITY_RULES = {
+  '618_2026': {
+    name: '618大促 2026', icon: '\u{1F525}',
+    tb: [
+      {id:'tb618_200_30',label:'每满200-30',type:'threshold',threshold:200,discount:30,crossStore:true},
+      {id:'tb618_300_50',label:'每满300-50',type:'threshold',threshold:300,discount:50,crossStore:true},
+      {id:'tb618_500_80',label:'每满500-80',type:'threshold',threshold:500,discount:80,crossStore:true}
+    ],
+    jd: [
+      {id:'jd618_200_20',label:'每满200-20',type:'threshold',threshold:200,discount:20,crossStore:true},
+      {id:'jd618_300_50',label:'每满300-50',type:'threshold',threshold:300,discount:50,crossStore:true}
+    ],
+    pdd: [
+      {id:'pdd618_100_10',label:'每满100-10',type:'threshold',threshold:100,discount:10,crossStore:true},
+      {id:'pdd618_200_30',label:'每满200-30',type:'threshold',threshold:200,discount:30,crossStore:true}
+    ]
+  },
+  'double11_2026': {
+    name: '双11大促 2026', icon: '\u{1F3AA}',
+    tb: [
+      {id:'tb11_200_30',label:'每满200-30',type:'threshold',threshold:200,discount:30,crossStore:true},
+      {id:'tb11_300_50',label:'每满300-50',type:'threshold',threshold:300,discount:50,crossStore:true},
+      {id:'tb11_500_100',label:'每满500-100',type:'threshold',threshold:500,discount:100,crossStore:true}
+    ],
+    jd: [
+      {id:'jd11_200_20',label:'每满200-20',type:'threshold',threshold:200,discount:20,crossStore:true},
+      {id:'jd11_300_50',label:'每满300-50',type:'threshold',threshold:300,discount:50,crossStore:true}
+    ],
+    pdd: [
+      {id:'pdd11_100_10',label:'每满100-10',type:'threshold',threshold:100,discount:10,crossStore:true},
+      {id:'pdd11_200_40',label:'每满200-40',type:'threshold',threshold:200,discount:40,crossStore:true}
+    ]
+  },
+  'daily': {
+    name: '日常满减', icon: '\u{1F4E6}',
+    tb: [
+      {id:'tbd_200_15',label:'每满200-15',type:'threshold',threshold:200,discount:15,crossStore:true},
+      {id:'tbd_300_25',label:'每满300-25',type:'threshold',threshold:300,discount:25,crossStore:true}
+    ],
+    jd: [
+      {id:'jdd_200_10',label:'每满200-10',type:'threshold',threshold:200,discount:10,crossStore:true},
+      {id:'jdd_300_20',label:'每满300-20',type:'threshold',threshold:300,discount:20,crossStore:true}
+    ],
+    pdd: [
+      {id:'pddd_100_5',label:'每满100-5',type:'threshold',threshold:100,discount:5,crossStore:true}
+    ]
+  }
+};
+
+var FILL_ITEMS_DB = [
+  {name:'垃圾袋（加厚手提）',price:3.9,cat:'日用'},{name:'湿巾（80抽）',price:4.9,cat:'日用'},
+  {name:'牙刷（软毛）',price:2.9,cat:'日用'},{name:'棉签（200支）',price:1.9,cat:'日用'},
+  {name:'便利贴（4色）',price:3.5,cat:'办公'},{name:'一次性手套',price:4.5,cat:'日用'},
+  {name:'抽纸（4包）',price:7.9,cat:'日用'},{name:'洗衣液（500ml）',price:8.9,cat:'日用'},
+  {name:'数据线（1米）',price:6.9,cat:'数码'},{name:'手机壳（通用）',price:5.9,cat:'数码'},
+  {name:'屏幕贴膜',price:9.9,cat:'数码'},{name:'零食大礼包',price:9.9,cat:'食品'},
+  {name:'速溶咖啡（10条）',price:8.5,cat:'食品'},{name:'袜子（3双）',price:9.9,cat:'服饰'},
+  {name:'洗发水（400ml）',price:12.9,cat:'个护'},{name:'沐浴露（500ml）',price:14.9,cat:'个护'},
+  {name:'手帕纸（30包）',price:11.9,cat:'日用'},{name:'零食组合装',price:15.9,cat:'食品'},
+  {name:'充电头（快充）',price:19.9,cat:'数码'},{name:'保温杯（350ml）',price:18.9,cat:'日用'},
+  {name:'口罩（50只）',price:12.9,cat:'日用'},{name:'垃圾袋（大号100只）',price:14.9,cat:'日用'},
+  {name:'洗衣液（2L）',price:24.9,cat:'日用'},{name:'洗碗液（大瓶）',price:22.9,cat:'日用'},
+  {name:'蓝牙耳机（入门）',price:39.9,cat:'数码'},{name:'鼠标垫（大号）',price:29.9,cat:'数码'},
+  {name:'零食大箱',price:35.9,cat:'食品'},{name:'毛巾套装（2条）',price:25.9,cat:'日用'},
+  {name:'收纳盒（3个）',price:28.9,cat:'日用'},{name:'USB小风扇',price:29.9,cat:'数码'}
+];
+
+function getRecommendFill(gap) {
+  if (gap <= 0) return [];
+  return FILL_ITEMS_DB
+    .filter(function(item){return item.price >= gap*0.8 && item.price <= gap*1.3;})
+    .sort(function(a,b){return Math.abs(a.price-gap) - Math.abs(b.price-gap);})
+    .slice(0,5);
+}
+
+var currentActivity = '618_2026';
+function setActivity(key) {
+  currentActivity = key;
+  var act = ACTIVITY_RULES[key];
+  if (!act) return;
+  var platRules = act[S.platform] || [];
+  if (platRules.length) S.rule = platRules[1] || platRules[0];
+  renderRules(); recalc();
+}
+\n// ===== DATA =====
+const PLATFORMS = {
+  tb: {
+    name: '淘宝/天猫', icon: '🟠',
+    rules: [
+      { id: 'tb_official', label: '官方立减15%', type: 'official', discount: 15 },
+      { id: 'tb_300_50', label: '满300减50', type: 'threshold', threshold: 300, discount: 50 },
+      { id: 'tb_200_30', label: '满200减30', type: 'threshold', threshold: 200, discount: 30 },
+    ],
+    crossStore: true
+  },
+  jd: {
+    name: '京东', icon: '🔴',
+    rules: [
+      { id: 'jd_299_50', label: '满299减50', type: 'threshold', threshold: 299, discount: 50 },
+      { id: 'jd_200_20', label: '满200减20', type: 'threshold', threshold: 200, discount: 20 },
+    ],
+    crossStore: false
+  },
+  pdd: {
+    name: '拼多多', icon: '🟤',
+    rules: [
+      { id: 'pdd_200_20', label: '满200减20', type: 'threshold', threshold: 200, discount: 20 },
+    ],
+    crossStore: false
+  }
+};
+
+const INSPIRE = ['纸巾','手机膜','垃圾袋','牙膏','洗衣液','零食','袜子','数据线','笔记本','发圈','洗洁精','湿巾','牙刷','护手霜','收纳袋'];
+const HISTORY_KEY = 'bc_history';
+const STATE_KEY = 'bc618v5';
+const MAX_HISTORY = 5;
+
+// ===== STATE =====
+let S = { products: [], stores: [], platform: 'tb', rule: null, toggles: {}, nextId: 1, selectedStore: 0, editingId: null, foldedStores: [] };
+let addVisible = false, curTab = 'manual', fType = 'must';
+let historyTimer = null;
+
+// ===== INIT =====
+(function() {
+  const h = new Date().getHours();
+  document.getElementById('heroGreet').textContent = h < 12 ? '☀️ 早上好' : h < 18 ? '🌤️ 下午好' : '🌙 晚上好';
+  load();
+  if (!S.rule) S.rule = PLATFORMS.tb.rules[1];
+  renderRules(); render(); renderHistory();
+})();
+
+// ===== PERSISTENCE =====
+function save() { try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); } catch(e) {} }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STATE_KEY) || localStorage.getItem('bc618v4') || localStorage.getItem('bc618v3'));
+    if (d && d.products) S = { ...S, ...d };
+  } catch(e) {}
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1500);
+}
+
+// ===== CONFIRM MODAL =====
+let confirmCb = null;
+function showConfirm(title, msg, cb) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent = msg;
+  confirmCb = cb;
+  document.getElementById('confirmModal').classList.add('show');
+}
+function closeConfirm(result) {
+  document.getElementById('confirmModal').classList.remove('show');
+  if (confirmCb) { confirmCb(result); confirmCb = null; }
+}
+
+// ===== HISTORY =====
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch(e) { return []; }
+}
+function saveHistory() {
+  if (!S.products.length) return;
+  const entry = {
+    time: Date.now(),
+    platform: S.platform,
+    rule: S.rule ? S.rule.label : '',
+    products: JSON.parse(JSON.stringify(S.products)),
+    stores: JSON.parse(JSON.stringify(S.stores)),
+    total: S.products.filter(p => p.checked).reduce((s, p) => s + p.price * p.qty, 0)
+  };
+  let hist = getHistory();
+  // Deduplicate by products hash
+  const hash = JSON.stringify(entry.products.map(p => ({ n: p.name, p: p.price, q: p.qty })));
+  hist = hist.filter(h => JSON.stringify(h.products.map(p => ({ n: p.name, p: p.price, q: p.qty }))) !== hash);
+  hist.unshift(entry);
+  if (hist.length > MAX_HISTORY) hist = hist.slice(0, MAX_HISTORY);
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(hist)); } catch(e) {}
+}
+function renderHistory() {
+  const hist = getHistory();
+  const bar = document.getElementById('historyBar');
+  const scroll = document.getElementById('historyScroll');
+  if (!hist.length) { bar.style.display = 'none'; return; }
+  bar.style.display = 'block';
+  scroll.innerHTML = hist.map((h, i) => {
+    const date = new Date(h.time);
+    const timeStr = `${date.getMonth()+1}/${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2,'0')}`;
+    const count = h.products.length;
+    return `<div class="history-card" onclick="loadHistory(${i})">
+      <button class="h-del" onclick="event.stopPropagation();delHistory(${i})">✕</button>
+      <div class="h-time">${timeStr}</div>
+      <div class="h-price">¥${h.total.toFixed(2)}</div>
+      <div class="h-info">${count}件商品 · ${h.rule || ''}</div>
+    </div>`;
+  }).join('');
+}
+function loadHistory(i) {
+  const hist = getHistory();
+  const entry = hist[i]; if (!entry) return;
+  showConfirm('加载历史记录', '加载会清空当前商品，继续？', ok => {
+    if (!ok) return;
+    S.products = entry.products;
+    S.stores = entry.stores;
+    S.platform = entry.platform || 'tb';
+    S.foldedStores = [];
+    if (entry.rule) {
+      const plat = PLATFORMS[S.platform];
+      S.rule = plat?.rules.find(r => r.label === entry.rule) || plat?.rules[0];
+    }
+    S.editingId = null;
+    renderRules(); render();
+    showToast('✅ 已加载历史记录');
+  });
+}
+function delHistory(i) {
+  let hist = getHistory();
+  hist.splice(i, 1);
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(hist)); } catch(e) {}
+  renderHistory();
+}
+
+// ===== RULES =====
+function renderRules() {
+  const plat = PLATFORMS[S.platform];
+  document.getElementById('platPills').innerHTML = Object.entries(PLATFORMS).map(([k, v]) =>
+    `<div class="rp-pill ${S.platform === k ? 'on' : ''}" onclick="setPlatform('${k}')">${v.icon} ${v.name}</div>`
+  ).join('');
+  document.getElementById('rulePills').innerHTML = (plat?.rules || []).map(r =>
+    `<div class="rp-pill ${S.rule && S.rule.id === r.id ? 'on' : ''}" onclick="setRule('${r.id}')">${r.label}</div>`
+  ).join('');
+  document.getElementById('rpBadge').textContent = S.rule ? S.rule.label : '未选择';
+}
+function setPlatform(k) { S.platform = k; S.rule = PLATFORMS[k]?.rules[1] || PLATFORMS[k]?.rules[0]; renderRules(); recalc(); }
+function setRule(id) { const plat = PLATFORMS[S.platform]; S.rule = plat?.rules.find(r => r.id === id); renderRules(); recalc(); }
+function toggleRules() { const p = document.getElementById('rulesPanel'); p.classList.add('show'); p.classList.toggle('open'); }
+function toggleRulesBody() { document.getElementById('rulesPanel').classList.toggle('open'); }
+
+// ===== TOGGLES =====
+function toggleT(k) { S.toggles[k] = !S.toggles[k]; toggleTUI(k, S.toggles[k]); recalc(); }
+function toggleTUI(k, on) {
+  const cm = { 88:'t88', guobu:'tGuoBu', hongbao:'tHongBao', yijiu:'tYiJiu', deposit:'tDeposit' };
+  const em = { 88:'e88', guobu:'eGuoBu', hongbao:'eHongBao', yijiu:'eYiJiu', deposit:'eDeposit' };
+  document.getElementById(cm[k])?.classList.toggle('on', on);
+  document.getElementById(em[k])?.classList.toggle('show', on);
+}
+['v88','vGuoBu'].forEach(id => { document.getElementById(id)?.addEventListener('change', recalc); });
+['vHongBao','vYiJiu','vDepPay','vDepDeduct'].forEach(id => { document.getElementById(id)?.addEventListener('input', recalc); });
+
+// ===== PASTE =====
+function handlePaste() {
+  const text = document.getElementById('mainPaste').value.trim();
+  if (!text) return;
+  const parsed = parseLink(text);
+  if (parsed.price) {
+    autoAdd(parsed.name, parsed.price, parsed.store, parsed.platform);
+    document.getElementById('mainPaste').value = '';
+    showToast(`✅ 已添加：${parsed.name}`);
+  } else {
+    showToast('❌ 未识别到商品信息，请手动添加');
+    showAdd('manual');
+  }
+}
+document.getElementById('mainPaste').addEventListener('keydown', e => { if (e.key === 'Enter') handlePaste(); });
+
+function parseLink(text) {
+  let name = '', price = 0, store = '', platform = S.platform;
+
+  // Platform detection
+  if (text.match(/taobao|tb\.cn|tmall|淘宝|天猫|₤|₳|₴/i)) platform = 'tb';
+  else if (text.match(/jd\.com|京东|u\.jd/i)) platform = 'jd';
+  else if (text.match(/pinduoduo|pdd|拼多多/i)) platform = 'pdd';
+
+  // Taobao command (₤xxx₤ format)
+  const cmdMatch = text.match(/[₤₳₴¥￥](.+?)[₤₳₴¥￥]/);
+  if (cmdMatch) {
+    // Extract price from command
+    const pm = text.match(/[¥￥]\s*(\d+\.?\d*)/);
+    if (pm) price = parseFloat(pm[1]);
+    // Try to get name from surrounding text
+    const lines = text.replace(/[₤₳₴¥￥].+?[₤₳₴¥￥]/g, '').split('\n').filter(l => l.trim().length > 1);
+    name = lines[0]?.trim().substring(0, 30) || '淘宝商品';
+    return { name, price, store, platform };
+  }
+
+  // Standard price extraction
+  const pm = text.match(/[¥￥]\s*(\d+\.?\d*)/);
+  if (pm) price = parseFloat(pm[1]);
+  if (!price) { const pm2 = text.match(/(\d+\.?\d*)\s*元/); if (pm2) price = parseFloat(pm2[1]); }
+  if (!price) { const pm3 = text.match(/price["':\s]*(\d+\.?\d*)/i); if (pm3) price = parseFloat(pm3[1]); }
+
+  // Store detection
+  const storeMatch = text.match(/(?:来自|店铺|@|shop|店)\s*[:：]?\s*(.+?)[\n\r,，]/);
+  if (storeMatch) store = storeMatch[1].trim().substring(0, 20);
+
+  // Name extraction
+  const lines = text.split('\n').filter(l => l.trim() && !l.match(/^[¥￥]/) && !l.match(/^https?:\/\//) && l.trim().length > 1);
+  name = lines[0]?.trim().substring(0, 30) || '';
+  if (!name) name = platform === 'jd' ? '京东商品' : platform === 'pdd' ? '拼多多商品' : '淘宝商品';
+
+  return { name, price, store, platform };
+}
+
+function autoAdd(name, price, storeName, platform) {
+  let storeIdx = S.stores.findIndex(s => s.name === storeName);
+  if (storeIdx < 0 && storeName) { storeIdx = S.stores.length; S.stores.push({ name: storeName, platform }); }
+  if (!storeName) {
+    storeIdx = S.stores.findIndex(s => s.platform === platform);
+    if (storeIdx < 0) {
+      const pName = platform === 'jd' ? '京东店铺' : platform === 'pdd' ? '拼多多店铺' : '淘宝店铺';
+      storeIdx = S.stores.length; S.stores.push({ name: pName, platform });
+    }
+  }
+  S.products.push({ id: S.nextId++, name, price, qty: 1, storeIdx, platformDiscount: true, shopCoupon: 0, originalPrice: null, type: 'must', checked: true });
+  if (platform !== S.platform) { S.platform = platform; S.rule = PLATFORMS[platform]?.rules[1] || PLATFORMS[platform]?.rules[0]; renderRules(); }
+  render();
+  if (S.products.length === 1) { document.getElementById('rulesPanel').classList.add('show', 'open'); }
+}
+
+// ===== ADD FORM =====
+function showAdd(tab) {
+  addVisible = true; document.getElementById('addForm').classList.add('show'); document.getElementById('addBtn').style.display = 'none';
+  switchTab(tab || 'manual'); clearForm(); renderStoreSel();
+  document.getElementById('addForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function hideAdd() { addVisible = false; document.getElementById('addForm').classList.remove('show'); if (S.products.length) document.getElementById('addBtn').style.display = 'flex'; }
+function clearForm() { ['fName','fPrice','fShopC','fOrig','fPaste'].forEach(id => document.getElementById(id).value = ''); document.getElementById('fQty').value = '1'; document.getElementById('fPlat').classList.add('on'); setFType('must'); }
+function switchTab(tab) {
+  curTab = tab;
+  document.querySelectorAll('.add-tab').forEach((t, i) => t.classList.toggle('on', (tab === 'manual' ? i === 0 : i === 1)));
+  document.getElementById('tabManual').style.display = tab === 'manual' ? 'block' : 'none';
+  document.getElementById('tabPaste').classList.toggle('show', tab === 'paste');
+  document.getElementById('addBtns').style.display = 'flex';
+}
+function setFType(t) { fType = t; document.getElementById('fMust').classList.toggle('on', t === 'must'); document.getElementById('fFill').classList.toggle('on', t === 'fill'); }
+
+function renderStoreSel() {
+  const wrap = document.getElementById('storeSelWrap');
+  wrap.innerHTML = S.stores.map((s, i) => `<div class="store-sel-chip ${S.selectedStore === i ? 'on' : ''}" onclick="selectStore(${i})">${PLATFORMS[s.platform]?.icon || '🏪'} ${s.name}</div>`).join('') +
+    `<div class="store-sel-chip new" onclick="addNewStore()">+ 新店铺</div>`;
+}
+function selectStore(i) { S.selectedStore = i; renderStoreSel(); }
+function addNewStore() {
+  const name = prompt('输入店铺名称：');
+  if (!name) return;
+  S.stores.push({ name, platform: S.platform });
+  S.selectedStore = S.stores.length - 1;
+  renderStoreSel();
+}
+
+function submitAdd() {
+  if (curTab === 'paste') {
+    const text = document.getElementById('fPaste').value.trim();
+    if (!text) return alert('请粘贴链接');
+    const p = parseLink(text);
+    if (!p.price) return alert('未识别价格，请手动输入');
+    autoAdd(p.name, p.price, p.store, p.platform); hideAdd(); return;
+  }
+  const name = document.getElementById('fName').value.trim();
+  const price = parseFloat(document.getElementById('fPrice').value);
+  if (!name || !price) return alert('请输入商品名和价格');
+  S.products.push({
+    id: S.nextId++, name, price,
+    qty: parseInt(document.getElementById('fQty').value) || 1,
+    storeIdx: S.selectedStore,
+    platformDiscount: document.getElementById('fPlat').classList.contains('on'),
+    shopCoupon: parseFloat(document.getElementById('fShopC').value) || 0,
+    originalPrice: parseFloat(document.getElementById('fOrig').value) || null,
+    type: fType, checked: true
+  });
+  hideAdd(); render();
+}
+
+// ===== INLINE EDIT =====
+function startEdit(id) { S.editingId = id; renderStoreGroups(); }
+function cancelEdit() { S.editingId = null; renderStoreGroups(); }
+function saveEdit(id) {
+  const p = S.products.find(p => p.id === id); if (!p) return;
+  const np = parseFloat(document.getElementById('editPrice_' + id)?.value);
+  const nq = parseInt(document.getElementById('editQty_' + id)?.value);
+  if (np > 0) p.price = np;
+  if (nq > 0) p.qty = nq;
+  S.editingId = null; render();
+}
+
+// ===== MOVE TO STORE =====
+let moveProdId = null;
+function openMove(id) {
+  moveProdId = id;
+  const p = S.products.find(p => p.id === id); if (!p) return;
+  const list = document.getElementById('moveList');
+  list.innerHTML = S.stores.map((s, i) =>
+    `<div class="move-item ${i === p.storeIdx ? 'on' : ''}" onclick="doMove(${i})" style="${i === p.storeIdx ? 'border-color:var(--blue);background:var(--blue-l)' : ''}">
+      ${PLATFORMS[s.platform]?.icon || '🏪'} ${esc(s.name)} ${i === p.storeIdx ? '（当前）' : ''}
+    </div>`
+  ).join('') + `<div class="move-item" onclick="doMoveNew()" style="border-style:dashed;border-color:var(--orange);color:var(--orange)">+ 新店铺</div>`;
+  document.getElementById('moveModal').classList.add('show');
+}
+function doMove(storeIdx) {
+  const p = S.products.find(p => p.id === moveProdId); if (!p) return;
+  p.storeIdx = storeIdx;
+  closeMove(); render();
+}
+function doMoveNew() {
+  const name = prompt('输入店铺名称：'); if (!name) return;
+  S.stores.push({ name, platform: S.platform });
+  doMove(S.stores.length - 1);
+}
+function closeMove() { document.getElementById('moveModal').classList.remove('show'); moveProdId = null; }
+document.getElementById('moveModal').addEventListener('click', e => { if (e.target.id === 'moveModal') closeMove(); });
+
+// ===== CALC ENGINE =====
+function calc() {
+  const checked = S.products.filter(p => p.checked);
+  if (!checked.length) return null;
+
+  const isCrossStore = PLATFORMS[S.platform]?.crossStore;
+  const groups = {};
+  checked.forEach(p => {
+    const si = p.storeIdx ?? 0;
+    if (!groups[si]) groups[si] = { items: [], store: S.stores[si] || { name: '默认', platform: S.platform } };
+    groups[si].items.push(p);
+  });
+
+  let totalOrig = 0, totalDisc = 0, allBreakdown = [], allDiscItems = [], allSchemes = [];
+  let storeResults = [];
+  let crossPartTotal = 0;
+
+  if (isCrossStore && S.rule?.type === 'threshold') {
+    Object.values(groups).forEach(g => { g.items.forEach(p => { if (p.platformDiscount) crossPartTotal += p.price * p.qty; }); });
+  }
+
+  Object.entries(groups).forEach(([si, group]) => {
+    const store = group.store, items = group.items;
+    const storeTotal = items.reduce((s, p) => s + p.price * p.qty, 0);
+    const partTotal = items.filter(p => p.platformDiscount).reduce((s, p) => s + p.price * p.qty, 0);
+    totalOrig += storeTotal;
+
+    let offSave = 0, thrSave = 0, shopSave = 0;
+
+    if (S.rule?.type === 'official') {
+      items.forEach(p => { if (p.originalPrice && p.originalPrice > p.price) offSave += (p.originalPrice - p.price) * p.qty; });
+    }
+    if (S.rule?.type === 'threshold' && S.rule.threshold > 0) {
+      if (isCrossStore) {
+        const crossThrSave = Math.floor(crossPartTotal / S.rule.threshold) * S.rule.discount;
+        const ratio = crossPartTotal > 0 ? partTotal / crossPartTotal : 0;
+        thrSave = crossThrSave * ratio;
+      } else {
+        thrSave = Math.floor(partTotal / S.rule.threshold) * S.rule.discount;
+      }
+    }
+    items.forEach(p => { if (p.shopCoupon > 0) shopSave += p.shopCoupon; });
+
+    const storeDisc = offSave + thrSave + shopSave;
+    totalDisc += storeDisc;
+
+    let gap = 0, nextD = 0;
+    if (S.rule?.type === 'threshold' && S.rule.threshold > 0) {
+      const T = S.rule.threshold, D = S.rule.discount;
+      if (isCrossStore) {
+        const rem = crossPartTotal % T;
+        gap = rem === 0 ? T : T - rem;
+      } else {
+        const rem = partTotal % T;
+        gap = rem === 0 ? T : T - rem;
+      }
+      nextD = D;
+    }
+
+    storeResults.push({ store, items, storeTotal, storeDisc, gap, nextD, thrSave, partTotal });
+
+    items.forEach(p => {
+      const itemT = p.price * p.qty;
+      const ratio = storeTotal > 0 ? itemT / storeTotal : 0;
+      const itemD = storeDisc * ratio;
+      const after = Math.max(0, (itemT - itemD) / p.qty);
+      allBreakdown.push({ id: p.id, name: p.name, orig: p.price, after, saved: p.price - after, storeName: store.name });
+    });
+  });
+
+  const subAfter = totalOrig - totalDisc;
+  let extraSave = 0;
+
+  // 88VIP 阈值用原价判断（88VIP 是在满减之前判断门槛的）
+  if (S.toggles['88']) { const v = document.getElementById('v88')?.value || '0'; if (v !== '0') { const [t, a] = v.split('_').map(Number); if (totalOrig >= t) extraSave += a; } }
+  if (S.toggles.guobu) { const v = document.getElementById('vGuoBu')?.value || '0'; let pct = 0, cap = 0; if (v === 'appliance_20') { pct = 20; cap = 2000; } else if (v === 'appliance_15') { pct = 15; cap = 1500; } else if (v === 'digital_15') { pct = 15; cap = 500; } if (pct > 0) extraSave += Math.min(subAfter * pct / 100, cap); }
+  if (S.toggles.hongbao) extraSave += parseFloat(document.getElementById('vHongBao')?.value) || 0;
+  if (S.toggles.yijiu) extraSave += parseFloat(document.getElementById('vYiJiu')?.value) || 0;
+  if (S.toggles.deposit) { const pay = parseFloat(document.getElementById('vDepPay')?.value) || 0; const deduct = parseFloat(document.getElementById('vDepDeduct')?.value) || 0; if (deduct > pay) extraSave += deduct - pay; }
+
+  totalDisc += extraSave;
+  const finalPrice = Math.max(0, totalOrig - totalDisc);
+
+  storeResults.forEach(sr => {
+    if (sr.thrSave > 0) allDiscItems.push({ name: `🎫 ${sr.store.name} 满减`, val: sr.thrSave });
+    if (sr.storeDisc > sr.thrSave + 0.01) allDiscItems.push({ name: `🏷️ ${sr.store.name} 店铺券`, val: sr.storeDisc - sr.thrSave });
+  });
+  if (S.toggles['88']) { const v = document.getElementById('v88')?.value || '0'; if (v !== '0') { const [t, a] = v.split('_').map(Number); if (totalOrig >= t) allDiscItems.push({ name: '👑 88VIP', val: a }); } }
+  if (S.toggles.guobu) { const v = document.getElementById('vGuoBu')?.value || '0'; let pct = 0, cap = 0; if (v === 'appliance_20') { pct = 20; cap = 2000; } else if (v === 'appliance_15') { pct = 15; cap = 1500; } else if (v === 'digital_15') { pct = 15; cap = 500; } if (pct > 0) allDiscItems.push({ name: '🏛️ 国补', val: Math.min(subAfter * pct / 100, cap) }); }
+  if (S.toggles.hongbao) { const a = parseFloat(document.getElementById('vHongBao')?.value) || 0; if (a > 0) allDiscItems.push({ name: '🧧 红包', val: a }); }
+  if (S.toggles.yijiu) { const a = parseFloat(document.getElementById('vYiJiu')?.value) || 0; if (a > 0) allDiscItems.push({ name: '♻️ 以旧换新', val: a }); }
+  if (S.toggles.deposit) { const pay = parseFloat(document.getElementById('vDepPay')?.value) || 0; const deduct = parseFloat(document.getElementById('vDepDeduct')?.value) || 0; if (deduct > pay) allDiscItems.push({ name: '💎 定金膨胀', val: deduct - pay }); }
+
+  // Schemes
+  if (isCrossStore) {
+    const crossGap = storeResults.reduce((min, sr) => sr.gap > 0 && sr.gap < min ? sr.gap : min, Infinity);
+    if (crossGap < Infinity && crossGap > 0) {
+      const extra = S.rule?.discount || 0;
+      allSchemes.push({ gap: crossGap, extra, store: '跨店凑单', best: true, efficiency: extra / crossGap });
+    }
+  } else {
+    storeResults.forEach(sr => {
+      if (sr.gap > 0 && sr.nextD > 0) {
+        allSchemes.push({ gap: sr.gap, extra: sr.nextD, store: sr.store.name, best: false, efficiency: sr.nextD / sr.gap });
+      }
+    });
+    if (allSchemes.length > 0) { allSchemes.sort((a, b) => b.efficiency - a.efficiency); allSchemes[0].best = true; }
+    var smartRecs = getRecommendFill(storeResults.length ? storeResults[0].gap : 0);
+    if (smartRecs.length) allSchemes.push({ gap: 0, extra: 0, store: '\u{1F4A1} 智能推荐', best: false, efficiency: 0, smartRecs: smartRecs });
+  }
+
+  return { totalOrig, totalDisc, finalPrice, storeResults, allBreakdown, discItems: allDiscItems, schemes: allSchemes, groups };
+}
+
+// ===== RENDER =====
+function render() {
+  renderStoreGroups(); renderGlobal(); renderPrice(); renderInspire();
+  renderEmpty(); save();
+  // 防抖保存历史：2秒内多次操作只存一次
+  clearTimeout(historyTimer);
+  historyTimer = setTimeout(saveHistory, 2000);
+}
+function recalc() { render(); }
+
+function renderEmpty() {
+  const el = document.getElementById('emptyState');
+  el.classList.toggle('show', S.products.length === 0);
+}
+
+function renderStoreGroups() {
+  const container = document.getElementById('storeGroups');
+  const btn = document.getElementById('addBtn');
+  if (!S.products.length) { container.innerHTML = ''; btn.style.display = 'none'; return; }
+  btn.style.display = 'flex';
+
+  const groups = {};
+  S.products.forEach(p => {
+    const si = p.storeIdx ?? 0;
+    if (!groups[si]) groups[si] = { store: S.stores[si] || { name: '默认', platform: S.platform }, items: [] };
+    groups[si].items.push(p);
+  });
+
+  container.innerHTML = Object.entries(groups).map(([si, group]) => {
+    const store = group.store, items = group.items;
+    const total = items.filter(p => p.checked).reduce((s, p) => s + p.price * p.qty, 0);
+    const platLabel = PLATFORMS[store.platform]?.name || '其他';
+    const platIcon = PLATFORMS[store.platform]?.icon || '🏪';
+
+    return `<div class="store-group pop${(S.foldedStores||[]).includes(Number(si)) ? ' folded' : ''}" id="storeGrp_${si}">
+      <div class="store-hdr" onclick="toggleStoreFold(${si})">
+        <div class="store-name">${platIcon} ${esc(store.name)} <span class="store-badge" style="background:var(--blue-l);color:var(--blue)">${platLabel}</span><span class="store-fold-arrow">▼</span></div>
+        <div class="store-total">¥${total.toFixed(2)}</div>
+      </div>
+      <div class="store-items">${items.map(p => {
+        const isEditing = S.editingId === p.id;
+        return `<div class="store-item">
+          <div class="si-ck ${p.checked ? 'on' : ''}" onclick="toggleCk(${p.id})">${p.checked ? '✓' : ''}</div>
+          <div class="si-info">
+            <div class="si-name">${esc(p.name)}</div>
+            <div class="si-meta">
+              <span class="si-tag ${p.type === 'must' ? 'must' : 'fill'}">${p.type === 'must' ? '必买' : '凑单'}</span>
+              <span style="font-size:10px;color:var(--g500)">×${p.qty}</span>
+            </div>
+            ${isEditing ? `
+              <div class="si-edit-row">
+                <span style="font-size:11px;color:var(--g500)">¥</span>
+                <input class="si-edit-input" id="editPrice_${p.id}" type="number" step="0.01" value="${p.price}">
+                <span style="font-size:11px;color:var(--g500)">×</span>
+                <input class="si-edit-input" id="editQty_${p.id}" type="number" value="${p.qty}" min="1" style="width:50px">
+                <button class="si-edit-save" onclick="saveEdit(${p.id})">✓</button>
+                <button class="si-edit-cancel" onclick="cancelEdit()">✕</button>
+              </div>
+            ` : `
+              <div class="si-qty">
+                <button class="si-qty-btn" onclick="changeQty(${p.id},-1)">−</button>
+                <span class="si-qty-num">${p.qty}</span>
+                <button class="si-qty-btn" onclick="changeQty(${p.id},1)">+</button>
+              </div>
+              <div class="si-acts">
+                <button class="si-act" onclick="startEdit(${p.id})">✏️ 编辑</button>
+                <button class="si-act" onclick="openMove(${p.id})">📦 移店铺</button>
+                <button class="si-act" onclick="flipType(${p.id})">${p.type === 'must' ? '→凑单' : '→必买'}</button>
+                <button class="si-act dng" onclick="delProd(${p.id})">删除</button>
+              </div>
+            `}
+          </div>
+          <div class="si-price"><div class="si-up">¥${(p.price * p.qty).toFixed(2)}</div></div>
+        </div>`;
+      }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleStoreFold(si) {
+  const el = document.getElementById('storeGrp_' + si);
+  if (!el) return;
+  el.classList.toggle('folded');
+  // 持久化折叠状态
+  if (!S.foldedStores) S.foldedStores = [];
+  const idx = S.foldedStores.indexOf(Number(si));
+  if (idx >= 0) S.foldedStores.splice(idx, 1);
+  else S.foldedStores.push(Number(si));
+  save();
+}
+
+function renderGlobal() {
+  const r = calc(), card = document.getElementById('globalResult'), bb = document.getElementById('bottomBar');
+  if (!r) { card.classList.remove('show'); bb.classList.remove('show'); document.getElementById('shareBar').classList.remove('show'); return; }
+  card.classList.add('show'); bb.classList.add('show'); document.getElementById('shareBar').classList.add('show');
+
+  document.getElementById('grPrice').innerHTML = `<span class="y">¥</span>${r.finalPrice.toFixed(2)}`;
+  document.getElementById('bbPrice').textContent = `¥${r.finalPrice.toFixed(2)}`;
+  document.getElementById('grSaved').innerHTML = `<span class="y">¥</span>${r.totalDisc.toFixed(2)}`;
+  document.getElementById('grPct').textContent = r.totalOrig > 0 ? `省${(r.totalDisc / r.totalOrig * 100).toFixed(0)}%` : '';
+
+  const gapEl = document.getElementById('grGap'), gapText = document.getElementById('grGapText'), gapFill = document.getElementById('grGapFill');
+  if (r.schemes.length) {
+    const best = r.schemes.find(s => s.best) || r.schemes[0];
+    gapEl.style.display = 'block';
+    gapText.className = 'gr-gap-text';
+    gapText.innerHTML = `<strong>${esc(best.store)}</strong> 再凑 <strong>¥${best.gap.toFixed(2)}</strong> 可多减 <strong>¥${best.extra}</strong>`;
+    gapFill.style.width = Math.min(90, (1 - best.gap / (best.gap + 50)) * 100) + '%';
+    gapFill.style.background = 'linear-gradient(90deg,#FBBF24,#F59E0B)';
+  } else { gapEl.style.display = 'none'; }
+
+  const disc = document.getElementById('grDisc');
+  if (r.discItems.length) {
+    disc.classList.add('show');
+    disc.innerHTML = r.discItems.map(d => `<div class="rd-row"><span>${d.name}</span><span class="rd-val">-¥${d.val.toFixed(2)}</span></div>`).join('') +
+      `<div class="rd-row rd-total"><span>合计</span><span class="rd-val">-¥${r.totalDisc.toFixed(2)}</span></div>`;
+  } else { disc.classList.remove('show'); }
+
+  const sch = document.getElementById('grSchemes'), schList = document.getElementById('grSchemesList');
+  if (r.schemes.length) {
+    sch.classList.add('show');
+    schList.innerHTML = r.schemes.map(s => `
+      <div class="sch-card ${s.best ? 'best' : ''}" onclick="showDetail(${s.gap},${s.extra},'${escJs(s.store||'')}')">
+        ${s.best ? '<div class="sch-card-label">⭐ 最划算</div>' : ''}
+        <div class="sch-card-main">在「${esc(s.store || '')}」再凑 ¥${s.gap.toFixed(2)} 多减 ¥${s.extra}</div>
+        <div class="sch-card-sub">凑后实付 ¥${(r.finalPrice + s.gap - s.extra).toFixed(2)}</div>
+        <span class="sch-card-eff">每花 ¥${s.gap.toFixed(0)} 省 ¥${s.extra}</span>
+      </div>
+    `).join('');
+  } else { sch.classList.remove('show'); }
+
+  if (r.totalDisc > 0 && !window._celeb) { celebrate(); window._celeb = true; }
+}
+
+function renderPrice() {
+  const r = calc(), collapse = document.getElementById('priceCollapse'), rows = document.getElementById('priceRows');
+  if (!r || !r.allBreakdown.length) { collapse.classList.remove('show'); return; }
+  collapse.classList.add('show');
+  rows.innerHTML = r.allBreakdown.map(item => {
+    const isSaved = item.saved > 0.01, isWorse = item.saved < -0.01;
+    return `<div class="price-row">
+      <span class="price-n">${esc(item.name)}</span>
+      <span class="price-o">¥${item.orig.toFixed(2)}</span>
+      <span class="price-a ${isSaved ? 'better' : isWorse ? 'worse' : ''}">
+        ¥${item.after.toFixed(2)}
+        ${isSaved ? `<div class="price-d" style="color:var(--green)">省¥${item.saved.toFixed(2)}</div>` : isWorse ? `<div class="price-d" style="color:var(--pink-d)">⚠多¥${Math.abs(item.saved).toFixed(2)}</div>` : ''}
+      </span>
+    </div>`;
+  }).join('');
+}
+
+function renderInspire() {
+  const r = calc(), box = document.getElementById('inspireBox'), tags = document.getElementById('inspireTags');
+  if (!r || !r.schemes.length) { box.classList.remove('show'); return; }
+  box.classList.add('show');
+  const bestGap = r.schemes.find(s => s.best)?.gap || r.schemes[0]?.gap || 50;
+  const pick = [...INSPIRE].sort(() => Math.random() - .5).slice(0, 6);
+  tags.innerHTML = pick.map(t => `<span class="inspire-t" onclick="quickFill('${escJs(t)}',${bestGap.toFixed(0)})">${t} ~¥${Math.round(bestGap)}</span>`).join('');
+}
+
+// ===== MODALS =====
+function showDetail(gap, extra, storeName) {
+  const r = calc(); if (!r) return;
+  document.getElementById('detailContent').innerHTML = `
+    <div class="sch-detail"><span class="sch-dl">当前总价</span><span class="sch-dv">¥${r.totalOrig.toFixed(2)}</span></div>
+    <div class="sch-detail"><span class="sch-dl">已减</span><span class="sch-dv gr">-¥${r.totalDisc.toFixed(2)}</span></div>
+    <div class="sch-detail"><span class="sch-dl">凑单店铺</span><span class="sch-dv">${esc(storeName)}</span></div>
+    <div class="sch-detail"><span class="sch-dl">需再凑</span><span class="sch-dv">¥${gap.toFixed(2)}</span></div>
+    <div class="sch-detail"><span class="sch-dl">额外减免</span><span class="sch-dv gr">-¥${extra}</span></div>
+    <div class="sch-detail" style="border-top:2px solid var(--g100);padding-top:14px"><span class="sch-dl" style="font-weight:700">凑后实付</span><span class="sch-dv" style="color:var(--pink-d);font-size:18px">¥${(r.finalPrice + gap - extra).toFixed(2)}</span></div>
+    <div class="sch-detail"><span class="sch-dl">凑后总省</span><span class="sch-dv gr">¥${(r.totalDisc + extra).toFixed(2)}</span></div>`;
+  document.getElementById('detailModal').classList.add('show');
+}
+function closeDetail() { document.getElementById('detailModal').classList.remove('show'); }
+document.getElementById('detailModal').addEventListener('click', e => { if (e.target.id === 'detailModal') closeDetail(); });
+function togglePrice() { document.getElementById('priceCollapse').classList.toggle('open'); }
+
+// ===== SHARE =====
+function shareResult() {
+  const r = calc(); if (!r) return;
+  const lines = ['🛒 618凑单结果', ''];
+  const groups = {};
+  S.products.filter(p => p.checked).forEach(p => {
+    const si = p.storeIdx ?? 0;
+    if (!groups[si]) groups[si] = { store: S.stores[si] || { name: '默认' }, items: [] };
+    groups[si].items.push(p);
+  });
+  Object.values(groups).forEach(g => {
+    lines.push(`🏪 ${g.store.name}`);
+    g.items.forEach(p => { lines.push(`  ${p.type === 'must' ? '❤️' : '🎯'} ${p.name} ¥${p.price.toFixed(2)} ×${p.qty}`); });
+    lines.push('');
+  });
+  lines.push(`💰 原价: ¥${r.totalOrig.toFixed(2)}`);
+  r.discItems.forEach(d => lines.push(`  ${d.name}: -¥${d.val.toFixed(2)}`));
+  lines.push(`✅ 实付: ¥${r.finalPrice.toFixed(2)}`);
+  lines.push(`🎉 共省: ¥${r.totalDisc.toFixed(2)}`);
+  if (r.schemes.length) { const best = r.schemes.find(s => s.best) || r.schemes[0]; lines.push(`💡 在「${best.store}」再凑 ¥${best.gap.toFixed(2)} 可多减 ¥${best.extra}`); }
+  const text = lines.join('\n');
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => showToast('✅ 已复制到剪贴板')).catch(() => fallbackCopy(text));
+  } else { fallbackCopy(text); }
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showToast('✅ 已复制到剪贴板'); } catch(e) { showToast('❌ 复制失败'); }
+  document.body.removeChild(ta);
+}
+
+// ===== HELPERS =====
+function toggleCk(id) { const p = S.products.find(p => p.id === id); if (p) { p.checked = !p.checked; render(); } }
+function flipType(id) { const p = S.products.find(p => p.id === id); if (p) { p.type = p.type === 'must' ? 'fill' : 'must'; render(); } }
+function delProd(id) { S.products = S.products.filter(p => p.id !== id); S.editingId = null; window._celeb = false; render(); }
+function changeQty(id, delta) { const p = S.products.find(p => p.id === id); if (!p) return; p.qty = Math.max(1, p.qty + delta); render(); }
+function quickFill(name, targetPrice) {
+  const r = calc(); if (!r) return;
+  const best = r.schemes.find(s => s.best) || r.schemes[0]; if (!best) return;
+  const storeName = best.store;
+  const storeIdx = S.stores.findIndex(s => s.name === storeName);
+  autoAdd(name, targetPrice || best.gap, storeName, S.stores[storeIdx >= 0 ? storeIdx : 0]?.platform || S.platform);
+}
+function resetAll() {
+  showConfirm('清空所有商品', '确认清空所有商品？此操作不可撤销。', ok => {
+    if (!ok) return;
+    S.products = []; S.stores = []; S.nextId = 1; S.editingId = null; S.foldedStores = []; window._celeb = false; render();
+  });
+}
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+// 用于 JS 字符串上下文（onclick 等），额外转义反斜杠和换行
+function escJs(s) { return esc(s).replace(/\\/g, '&#92;').replace(/\n/g, '\\n').replace(/\r/g, ''); }
+
+function celebrate() {
+  const el = document.getElementById('celebrate'); el.classList.add('show');
+  const colors = ['#FF6B81','#FFD93D','#6BCB77','#4D96FF','#A855F7','#FF9F43'];
+  for (let i = 0; i < 35; i++) {
+    const c = document.createElement('div'); c.className = 'confetti';
+    c.style.cssText = `left:${Math.random()*100}%;top:-10px;background:${colors[i%colors.length]};width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;border-radius:${Math.random()>.5?'50%':'2px'};animation-delay:${Math.random()*.5}s;animation-duration:${1+Math.random()*1}s`;
+    el.appendChild(c);
+  }
+  setTimeout(() => { el.classList.remove('show'); el.innerHTML = ''; }, 2000);
+}
+
 </script>
 </body>
 </html>
