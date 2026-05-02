@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>618凑单计算器</title>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 :root{
   --pink:#FF6B81;--pink-l:#FFF0F2;--pink-d:#E84566;
@@ -12,6 +11,7 @@
   --orange:#FF9F43;--orange-l:#FFF8ED;
   --purple:#A855F7;--purple-l:#F8F0FF;
   --blue:#60A5FA;--blue-l:#EFF6FF;--blue-d:#3B82F6;
+  --red:#EF4444;--red-l:#FEF2F2;
   --dark:#2D2D3F;--g700:#555;--g500:#999;--g300:#D4D4D8;--g100:#F4F4F5;
   --bg:#FBFBFE;--card:#FFF;
   --r:20px;--rs:14px;
@@ -20,40 +20,41 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif;background:var(--bg);color:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 
-/* ===== HERO ===== */
-.hero{background:linear-gradient(160deg,#FFE0E6 0%,#FFF0F2 30%,#FFF8ED 70%,#E8FFF5 100%);padding:24px 20px 70px;position:relative;overflow:hidden}
+.hero{background:linear-gradient(160deg,#FFE0E6 0%,#FFF0F2 30%,#FFF8ED 70%,#E8FFF5 100%);padding:24px 20px 32px;position:relative;overflow:hidden}
 .hero::after{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(255,107,129,.15) 0%,transparent 70%);border-radius:50%}
 .hero-greet{font-size:14px;color:var(--g500);margin-bottom:4px}
 .hero-title{font-size:26px;font-weight:800;letter-spacing:-.5px;background:linear-gradient(135deg,var(--pink-d),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.3}
 .hero-sub{font-size:13px;color:var(--g500);margin-top:6px;line-height:1.5}
 
-/* ===== PERSONA BAR ===== */
-.persona-bar{padding:0 16px;margin-bottom:12px;margin-top:-48px;position:relative;z-index:10}
-.persona-scroll{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px 0}
-.persona-scroll::-webkit-scrollbar{display:none}
-.persona-card{
-  flex-shrink:0;padding:14px 16px;background:var(--card);border-radius:var(--r);
-  box-shadow:var(--shl);cursor:pointer;transition:all .2s;min-width:140px;
-  border:2px solid transparent;text-align:center;
-}
-.persona-card:active{transform:scale(.96)}
-.persona-card.on{border-color:var(--pink);background:var(--pink-l)}
-.persona-icon{font-size:28px;margin-bottom:6px}
-.persona-name{font-size:13px;font-weight:700;margin-bottom:2px}
-.persona-desc{font-size:10px;color:var(--g500);line-height:1.4}
+/* History bar */
+.history-bar{padding:0 16px;margin-bottom:12px}
+.history-scroll{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px 0}
+.history-scroll::-webkit-scrollbar{display:none}
+.history-card{flex-shrink:0;padding:12px 14px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);cursor:pointer;transition:all .2s;min-width:160px;border:2px solid transparent;position:relative}
+.history-card:active{transform:scale(.96)}
+.history-card .h-time{font-size:10px;color:var(--g500);margin-bottom:4px}
+.history-card .h-price{font-size:16px;font-weight:800;color:var(--pink)}
+.history-card .h-info{font-size:11px;color:var(--g500);margin-top:2px}
+.history-card .h-del{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;border:none;background:var(--g100);color:var(--g500);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}
+.history-card:hover .h-del{opacity:1}
+.history-card:active .h-del{opacity:1}
 
-/* ===== PASTE HERO ===== */
+/* Empty state */
+.empty-state{margin:0 16px 16px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:40px 20px;text-align:center;display:none}
+.empty-state.show{display:block;animation:fadeUp .35s}
+.empty-icon{font-size:48px;margin-bottom:12px}
+.empty-title{font-size:16px;font-weight:700;margin-bottom:8px}
+.empty-desc{font-size:13px;color:var(--g500);line-height:1.6;margin-bottom:16px}
+.empty-steps{text-align:left;max-width:260px;margin:0 auto}
+.empty-step{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;font-size:13px;color:var(--g700)}
+.empty-step-num{width:24px;height:24px;border-radius:50%;background:var(--pink-l);color:var(--pink);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
 .paste-hero{margin:0 16px 16px;background:var(--card);border-radius:var(--r);box-shadow:var(--shl);padding:20px;position:relative;z-index:5}
 .paste-wrap{display:flex;gap:10px;align-items:center;background:var(--g100);border-radius:16px;padding:6px 6px 6px 16px;border:2px solid transparent;transition:all .25s}
 .paste-wrap.focus{border-color:var(--pink);background:var(--pink-l)}
 .paste-input{flex:1;border:none;background:transparent;font-size:15px;outline:none;color:var(--dark);font-weight:500;min-width:0}
 .paste-input::placeholder{color:var(--g300);font-weight:400}
-.paste-btn{
-  flex-shrink:0;width:44px;height:44px;border-radius:14px;border:none;
-  background:linear-gradient(135deg,var(--pink),var(--pink-d));color:#fff;
-  font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;
-  box-shadow:0 4px 14px rgba(255,107,129,.3);transition:transform .15s;
-}
+.paste-btn{flex-shrink:0;width:44px;height:44px;border-radius:14px;border:none;background:linear-gradient(135deg,var(--pink),var(--pink-d));color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(255,107,129,.3);transition:transform .15s}
 .paste-btn:active{transform:scale(.92)}
 .paste-hint{font-size:11px;color:var(--g500);margin-top:10px;line-height:1.5}
 .paste-hint em{font-style:normal;color:var(--pink);font-weight:600}
@@ -62,30 +63,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
 .quick-chip{flex-shrink:0;padding:8px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid var(--g300);background:var(--card);color:var(--g700);cursor:pointer;transition:all .2s;white-space:nowrap}
 .quick-chip:active{border-color:var(--pink);color:var(--pink);background:var(--pink-l)}
 
-/* ===== STORE GROUPS ===== */
 .store-groups{padding:0 16px;margin-bottom:12px}
-.store-group{
-  background:var(--card);border-radius:var(--r);box-shadow:var(--sh);
-  margin-bottom:12px;overflow:hidden;
-}
-.store-hdr{
-  padding:14px 16px;display:flex;justify-content:space-between;align-items:center;
-  border-bottom:1px solid var(--g100);cursor:pointer;
-}
+.store-group{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:12px;overflow:hidden}
+.store-hdr{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--g100);cursor:pointer;user-select:none}
+.store-hdr:active{background:var(--g100)}
 .store-name{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
 .store-badge{padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
 .store-total{font-size:13px;font-weight:700;color:var(--pink)}
-.store-items{padding:8px 16px}
-.store-item{
-  display:flex;gap:12px;align-items:center;padding:10px 0;
-  border-bottom:1px solid var(--g100);position:relative;
-}
+.store-fold-arrow{font-size:10px;color:var(--g500);transition:transform .25s;margin-left:6px}
+.store-group.folded .store-fold-arrow{transform:rotate(-90deg)}
+.store-items{padding:8px 16px;transition:max-height .3s;overflow:hidden}
+.store-group.folded .store-items{max-height:0!important;padding:0 16px}
+.store-item{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--g100);position:relative}
 .store-item:last-child{border-bottom:none}
-.si-ck{
-  width:22px;height:22px;border-radius:50%;border:2.5px solid var(--g300);
-  flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;
-  transition:all .2s;font-size:12px;
-}
+.si-ck{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--g300);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;font-size:12px}
 .si-ck.on{background:var(--pink);border-color:var(--pink);color:#fff}
 .si-info{flex:1;min-width:0}
 .si-name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -95,29 +86,27 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
 .si-tag.fill{background:var(--g100);color:var(--g500)}
 .si-price{text-align:right;flex-shrink:0}
 .si-up{font-size:16px;font-weight:800}
-.si-acts{display:flex;gap:3px;margin-top:4px}
+.si-qty{display:flex;align-items:center;gap:6px;margin-top:4px}
+.si-qty-btn{width:24px;height:24px;border-radius:8px;border:1.5px solid var(--g300);background:var(--card);color:var(--g700);font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.si-qty-btn:active{border-color:var(--pink);color:var(--pink);background:var(--pink-l)}
+.si-qty-num{font-size:13px;font-weight:700;min-width:20px;text-align:center}
+.si-acts{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}
 .si-act{padding:3px 8px;border:none;background:var(--g100);color:var(--g500);font-size:10px;font-weight:600;border-radius:6px;cursor:pointer}
 .si-act.dng{color:var(--pink-d)}.si-act.dng:active{background:var(--pink-l)}
+.si-edit-row{display:flex;gap:6px;margin-top:6px;align-items:center}
+.si-edit-input{padding:4px 8px;border:1.5px solid var(--g300);border-radius:8px;font-size:12px;outline:none;background:var(--bg);width:80px;font-weight:600}
+.si-edit-input:focus{border-color:var(--pink);background:#fff}
+.si-edit-save{padding:4px 10px;border:none;background:var(--green);color:#fff;font-size:10px;font-weight:700;border-radius:8px;cursor:pointer}
+.si-edit-cancel{padding:4px 10px;border:none;background:var(--g100);color:var(--g700);font-size:10px;font-weight:700;border-radius:8px;cursor:pointer}
 
-/* Store result bar */
-.store-result{
-  padding:12px 16px;display:flex;justify-content:space-between;align-items:center;
-  background:var(--g100);font-size:12px;
-}
+.store-result{padding:12px 16px;display:flex;justify-content:space-between;align-items:center;background:var(--g100);font-size:12px}
 .store-result .sr-label{color:var(--g500)}
 .store-result .sr-val{font-weight:700}
 .store-result .sr-val.green{color:var(--green)}
 .store-result .sr-val.red{color:var(--pink)}
-.store-gap{
-  padding:8px 16px;background:var(--orange-l);font-size:12px;
-  color:var(--orange);font-weight:600;display:flex;align-items:center;gap:4px;
-}
+.store-gap{padding:8px 16px;background:var(--orange-l);font-size:12px;color:var(--orange);font-weight:600;display:flex;align-items:center;gap:4px}
 
-/* ===== GLOBAL RESULT ===== */
-.global-result{
-  margin:0 16px 16px;border-radius:var(--r);overflow:hidden;
-  display:none;
-}
+.global-result{margin:0 16px 16px;border-radius:var(--r);overflow:hidden;display:none}
 .global-result.show{display:block;animation:fadeUp .35s}
 @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .gr-bg{background:linear-gradient(135deg,#2D1B4E 0%,#1A1A2E 40%,#E8384F 100%);padding:24px 20px;color:#fff;position:relative;overflow:hidden}
@@ -136,15 +125,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
 .gr-gap-text.done strong{color:#6EE7B7}
 .gr-gap-bar{height:4px;background:rgba(255,255,255,.15);border-radius:2px;margin-top:10px;overflow:hidden}
 .gr-gap-fill{height:100%;border-radius:2px;transition:width .6s}
-
-/* Disc breakdown */
 .gr-disc{background:var(--card);padding:14px 16px;display:none}
 .gr-disc.show{display:block}
 .rd-row{display:flex;justify-content:space-between;padding:5px 0;font-size:12px;color:var(--g700)}
 .rd-val{font-weight:700;color:var(--green)}
 .rd-total{border-top:1.5px solid var(--g100);padding-top:8px;margin-top:4px;font-size:13px;font-weight:800}
-
-/* Scheme */
 .gr-schemes{background:var(--card);padding:0 16px 16px;display:none}
 .gr-schemes.show{display:block}
 .sch-title{font-size:13px;font-weight:700;margin-bottom:10px}
@@ -154,8 +139,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
 .sch-card-label{font-size:10px;font-weight:800;color:var(--green);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px}
 .sch-card-main{font-size:15px;font-weight:700;margin-bottom:2px}
 .sch-card-sub{font-size:12px;color:var(--g500)}
+.sch-card-eff{display:inline-block;padding:2px 8px;border-radius:8px;font-size:10px;font-weight:700;margin-top:4px;background:var(--green-l);color:var(--green)}
 
-/* Share */
 .share-bar{margin:0 16px 16px;display:none;gap:8px}
 .share-bar.show{display:flex}
 .share-btn{flex:1;padding:12px;border:none;border-radius:14px;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px}
@@ -163,7 +148,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
 .share-btn-p{background:var(--green);color:#fff;box-shadow:0 4px 14px rgba(0,196,140,.25)}
 .share-btn-s{background:var(--g100);color:var(--g700)}
 
-/* Add form */
 .add-form{margin:0 16px 12px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:20px;display:none;animation:fadeUp .25s}
 .add-form.show{display:block}
 .add-tabs{display:flex;gap:4px;background:var(--g100);border-radius:12px;padding:3px;margin-bottom:16px}
@@ -182,40 +166,16 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
 .af-btn:active{transform:scale(.97)}
 .af-btn-r{background:linear-gradient(135deg,var(--pink),var(--pink-d));color:#fff;box-shadow:0 4px 14px rgba(255,107,129,.25)}
 .af-btn-g{background:var(--g100);color:var(--g700)}
-
-/* Store select in form */
 .store-select{margin-bottom:12px}
 .store-select label{font-size:12px;color:var(--g500);font-weight:600;display:block;margin-bottom:6px}
 .store-sel-wrap{display:flex;gap:6px;flex-wrap:wrap}
 .store-sel-chip{padding:7px 14px;border-radius:16px;font-size:12px;font-weight:600;border:1.5px solid var(--g300);background:var(--card);color:var(--g500);cursor:pointer;transition:all .2s}
 .store-sel-chip.on{border-color:var(--blue);background:var(--blue-l);color:var(--blue)}
 .store-sel-chip.new{border-style:dashed;border-color:var(--orange);color:var(--orange)}
-
-/* Paste area */
 .paste-area{display:none}.paste-area.show{display:block}
 .paste-ta{width:100%;padding:14px;border:1.5px solid var(--g300);border-radius:14px;font-size:14px;outline:none;resize:none;background:var(--bg);font-family:inherit;line-height:1.6}
 .paste-ta:focus{border-color:var(--pink);background:#fff}
 
-/* OCR */
-.ocr-area{display:none}.ocr-area.show{display:block}
-.ocr-drop{border:2.5px dashed var(--g300);border-radius:var(--r);padding:28px 16px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg)}
-.ocr-drop:active,.ocr-drop.over{border-color:var(--pink);background:var(--pink-l)}
-.ocr-drop-icon{font-size:32px;margin-bottom:6px}
-.ocr-drop-text{font-size:13px;color:var(--g500)}
-.ocr-img{width:100%;max-height:160px;object-fit:contain;border-radius:10px;margin-top:8px;display:none;border:1px solid var(--g300)}
-.ocr-bar{display:none;margin-top:10px}.ocr-bar.show{display:block}
-.ocr-bar-track{height:4px;background:var(--g100);border-radius:2px;overflow:hidden}
-.ocr-bar-fill{height:100%;width:0%;background:var(--pink);border-radius:2px;transition:width .3s}
-.ocr-bar-text{font-size:11px;color:var(--g500);text-align:center;margin-top:5px}
-.ocr-box{display:none;margin-top:10px;max-height:200px;overflow-y:auto}.ocr-box.show{display:block}
-.ocr-item{display:flex;gap:6px;margin-bottom:5px;align-items:center;padding:8px 10px;background:var(--bg);border-radius:10px}
-.ocr-item input[type="checkbox"]{width:16px;height:16px;accent-color:var(--pink);flex-shrink:0}
-.ocr-item input[type="text"],.ocr-item input[type="number"]{padding:6px 8px;border:1px solid var(--g300);border-radius:6px;font-size:12px;outline:none;background:#fff}
-.ocr-item input:focus{border-color:var(--pink)}
-.ocr-item .oi-n{flex:1;min-width:0}
-.ocr-item .oi-p{width:70px;flex-shrink:0}
-
-/* Rules panel */
 .rules-panel{margin:0 16px 12px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;display:none}
 .rules-panel.show{display:block}
 .rp-hd{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
@@ -239,12 +199,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
 .expand input,.expand select{flex:1;padding:10px 12px;border:1.5px solid var(--g300);border-radius:12px;font-size:13px;outline:none;background:var(--card)}
 .expand input:focus,.expand select:focus{border-color:var(--pink)}
 .expand span{font-size:12px;color:var(--g500);white-space:nowrap}
-
-/* Add btn */
 .add-btn{margin:0 16px 12px;padding:16px;border:2.5px dashed var(--g300);border-radius:var(--r);background:transparent;color:var(--g500);font-size:15px;font-weight:600;cursor:pointer;width:calc(100% - 32px);transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
 .add-btn:active{border-color:var(--pink);color:var(--pink);background:var(--pink-l)}
-
-/* Price table */
 .price-collapse{margin:0 16px 12px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;display:none}
 .price-collapse.show{display:block}
 .price-hd{padding:16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
@@ -258,18 +214,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
 .price-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:6px}
 .price-o{text-align:right;color:var(--g500)}
 .price-a{text-align:right;font-weight:700}
-.price-a.up{color:var(--pink-d)}.price-a.down{color:var(--green)}
+.price-a.better{color:var(--green)}
+.price-a.worse{color:var(--pink-d)}
 .price-d{font-size:9px;margin-top:1px;font-weight:700}
-
-/* Inspire */
 .inspire{margin:0 16px 16px;display:none}
 .inspire.show{display:block}
 .inspire-l{font-size:11px;color:var(--g500);margin-bottom:8px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
 .inspire-tags{display:flex;flex-wrap:wrap;gap:6px}
 .inspire-t{padding:8px 14px;border-radius:20px;background:var(--card);border:1.5px solid var(--g300);font-size:12px;color:var(--g700);cursor:pointer;transition:all .2s;font-weight:600}
 .inspire-t:active{border-color:var(--green);color:var(--green);background:var(--green-l)}
-
-/* Modal */
 .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .modal-bg.show{display:flex}
 .sheet{background:var(--card);border-radius:24px 24px 0 0;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;padding:24px 20px 32px;animation:rise .3s cubic-bezier(.16,1,.3,1)}
@@ -279,42 +232,33 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
 .sch-dl{color:var(--g500)}.sch-dv{font-weight:700}.sch-dv.gr{color:var(--green)}
 .footer-bar{padding:12px 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .btn-full{width:100%;padding:16px;border:none;border-radius:16px;font-size:15px;font-weight:700;cursor:pointer}
-
-/* Celebrate */
 .celebrate{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:999;display:none}
 .celebrate.show{display:block}
 .confetti{position:absolute;border-radius:2px;animation:confettiFall 1.5s ease-out forwards}
 @keyframes confettiFall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
-
-/* Bottom bar */
-.bottom-bar{
-  position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.95);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  padding:12px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom));
-  border-top:1px solid var(--g100);z-index:100;display:none;
-  max-width:500px;margin:0 auto;
-}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:12px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--g100);z-index:100;display:none;max-width:500px;margin:0 auto}
 .bottom-bar.show{display:flex;gap:10px;align-items:center}
 .bb-info{flex:1}
 .bb-label{font-size:11px;color:var(--g500)}
 .bb-price{font-size:22px;font-weight:900}
-.bb-btn{
-  padding:12px 24px;border:none;border-radius:14px;
-  background:linear-gradient(135deg,var(--pink),var(--pink-d));color:#fff;
-  font-size:14px;font-weight:700;cursor:pointer;
-  box-shadow:0 4px 14px rgba(255,107,129,.3);
-}
+.bb-btn{padding:12px 24px;border:none;border-radius:14px;background:linear-gradient(135deg,var(--pink),var(--pink-d));color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(255,107,129,.3)}
 .bb-btn:active{transform:scale(.95)}
+.toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8);background:rgba(0,0,0,.75);color:#fff;padding:12px 24px;border-radius:14px;font-size:14px;font-weight:600;z-index:9999;opacity:0;transition:all .25s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 
+/* Move-to-store modal */
+.move-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.move-item{padding:14px 16px;border-radius:14px;border:2px solid var(--g100);cursor:pointer;font-size:14px;font-weight:600;transition:all .2s;display:flex;align-items:center;gap:8px}
+.move-item:active{border-color:var(--blue);background:var(--blue-l)}
 .pop{animation:pop .3s cubic-bezier(.16,1,.3,1)}
 @keyframes pop{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
-
 @media(min-width:500px){body{max-width:500px;margin:0 auto}}
 </style>
 </head>
 <body>
 
 <div class="celebrate" id="celebrate"></div>
+<div class="toast" id="toast"></div>
 
 <!-- Hero -->
 <div class="hero">
@@ -323,29 +267,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
   <div class="hero-sub">粘贴链接 · 自动分组 · 算出最优方案</div>
 </div>
 
-<!-- Persona Bar -->
-<div class="persona-bar">
-  <div class="persona-scroll" id="personaScroll">
-    <div class="persona-card" onclick="loadPersona('mama')">
-      <div class="persona-icon">👩‍👧</div>
-      <div class="persona-name">宝妈囤货</div>
-      <div class="persona-desc">奶粉纸尿裤·跨店凑满减</div>
-    </div>
-    <div class="persona-card" onclick="loadPersona('student')">
-      <div class="persona-icon">👩‍🎓</div>
-      <div class="persona-name">学生党</div>
-      <div class="persona-desc">文具零食·预算有限</div>
-    </div>
-    <div class="persona-card" onclick="loadPersona('beauty')">
-      <div class="persona-icon">💄</div>
-      <div class="persona-name">美妆护肤</div>
-      <div class="persona-desc">大牌叠加·88VIP</div>
-    </div>
-    <div class="persona-card" onclick="loadPersona('home')">
-      <div class="persona-icon">🏠</div>
-      <div class="persona-name">家居家电</div>
-      <div class="persona-desc">国补叠加·以旧换新</div>
-    </div>
+<!-- History Bar -->
+<div class="history-bar" id="historyBar" style="display:none">
+  <div class="history-scroll" id="historyScroll"></div>
+</div>
+
+<!-- Empty State -->
+<div class="empty-state" id="emptyState">
+  <div class="empty-icon">🛒</div>
+  <div class="empty-title">开始凑单</div>
+  <div class="empty-desc">从购物车复制商品链接，粘贴到下方即可开始计算</div>
+  <div class="empty-steps">
+    <div class="empty-step"><span class="empty-step-num">1</span><span>打开淘宝/京东购物车，复制商品链接</span></div>
+    <div class="empty-step"><span class="empty-step-num">2</span><span>粘贴到下方输入框，自动识别店铺和价格</span></div>
+    <div class="empty-step"><span class="empty-step-num">3</span><span>添加所有商品后，查看最优凑单方案</span></div>
   </div>
 </div>
 
@@ -355,10 +290,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
     <input class="paste-input" id="mainPaste" placeholder="粘贴商品链接或淘口令..." onfocus="document.getElementById('pasteWrap').classList.add('focus')" onblur="document.getElementById('pasteWrap').classList.remove('focus')">
     <button class="paste-btn" onclick="handlePaste()">+</button>
   </div>
-  <div class="paste-hint">💡 粘贴后自动识别<strong>店铺</strong>和<strong>满减规则</strong>，多店铺自动分组</div>
+  <div class="paste-hint">💡 支持淘宝口令、京东链接、拼多多链接，自动识别<strong>店铺</strong>和<strong>价格</strong></div>
   <div class="quick-row">
     <div class="quick-chip" onclick="showAdd('manual')">✏️ 手动输入</div>
-    <div class="quick-chip" onclick="showAdd('ocr')">📸 截图识别</div>
     <div class="quick-chip" onclick="toggleRules()">⚙️ 调整规则</div>
     <div class="quick-chip" onclick="resetAll()">🔄 清空</div>
   </div>
@@ -404,7 +338,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
   <div class="add-tabs">
     <button class="add-tab on" onclick="switchTab('manual')">手动</button>
     <button class="add-tab" onclick="switchTab('paste')">口令</button>
-    <button class="add-tab" onclick="switchTab('ocr')">📸 识别</button>
   </div>
   <div id="tabManual">
     <div class="store-select">
@@ -429,17 +362,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
   <div id="tabPaste" class="paste-area">
     <textarea class="paste-ta" id="fPaste" rows="3" placeholder="粘贴淘口令或京东链接"></textarea>
   </div>
-  <div id="tabOcr" class="ocr-area">
-    <div class="ocr-drop" id="ocrDrop" onclick="document.getElementById('ocrInput').click()">
-      <div class="ocr-drop-icon">📸</div><div class="ocr-drop-text">上传购物车截图</div>
-    </div>
-    <input type="file" id="ocrInput" accept="image/*" style="display:none" onchange="handleOCR(this)">
-    <img id="ocrPreview" class="ocr-img">
-    <div class="ocr-bar" id="ocrBar"><div class="ocr-bar-track"><div class="ocr-bar-fill" id="ocrFill"></div></div><div class="ocr-bar-text" id="ocrText"></div></div>
-    <div class="ocr-box" id="ocrBox"></div>
-  </div>
   <div class="af-btns" id="addBtns"><button class="af-btn af-btn-g" onclick="hideAdd()">取消</button><button class="af-btn af-btn-r" onclick="submitAdd()">添加</button></div>
-  <button class="af-btn af-btn-r" id="ocrBatchBtn" style="display:none;width:100%;margin-top:8px" onclick="batchOCR()">✓ 批量添加</button>
 </div>
 
 <!-- Global Result -->
@@ -457,6 +380,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
 
 <!-- Share -->
 <div class="share-bar" id="shareBar">
+  <button class="share-btn share-btn-p" onclick="shareResult()">📋 复制结果</button>
   <button class="share-btn share-btn-s" onclick="resetAll()">🔄 重新开始</button>
 </div>
 
@@ -478,6 +402,27 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
   </div>
 </div>
 
+<!-- Move-to-store Modal -->
+<div class="modal-bg" id="moveModal">
+  <div class="sheet">
+    <div class="sheet-title">📦 移动到店铺</div>
+    <div class="move-list" id="moveList"></div>
+    <div class="footer-bar"><button class="btn-full" style="background:var(--g100);color:var(--g700)" onclick="closeMove()">取消</button></div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-bg" id="confirmModal">
+  <div class="sheet" style="padding-bottom:max(32px,env(safe-area-inset-bottom))">
+    <div class="sheet-title" id="confirmTitle">确认</div>
+    <p id="confirmMsg" style="text-align:center;color:var(--g500);font-size:14px;margin-bottom:20px"></p>
+    <div style="display:flex;gap:10px">
+      <button class="btn-full" style="background:var(--g100);color:var(--g700)" onclick="closeConfirm(false)">取消</button>
+      <button class="btn-full" style="background:linear-gradient(135deg,var(--pink),var(--pink-d));color:#fff" onclick="closeConfirm(true)">确认</button>
+    </div>
+  </div>
+</div>
+
 <!-- Bottom Bar -->
 <div class="bottom-bar" id="bottomBar">
   <div class="bb-info"><div class="bb-label">全部实付</div><div class="bb-price" id="bbPrice">¥0</div></div>
@@ -486,519 +431,688 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
 
 <script>
 // ===== DATA =====
-const PLATFORMS={
-  tb:{name:'淘宝/天猫',rules:[
-    {id:'tb_official',label:'官方立减15%',type:'official',discount:15},
-    {id:'tb_300_50',label:'满300减50',type:'threshold',threshold:300,discount:50},
-    {id:'tb_200_30',label:'满200减30',type:'threshold',threshold:200,discount:30},
-  ]},
-  jd:{name:'京东',rules:[
-    {id:'jd_299_50',label:'满299减50',type:'threshold',threshold:299,discount:50},
-    {id:'jd_200_20',label:'满200减20',type:'threshold',threshold:200,discount:20},
-  ]},
-  pdd:{name:'拼多多',rules:[
-    {id:'pdd_200_20',label:'满200减20',type:'threshold',threshold:200,discount:20},
-  ]}
+const PLATFORMS = {
+  tb: {
+    name: '淘宝/天猫', icon: '🟠',
+    rules: [
+      { id: 'tb_official', label: '官方立减15%', type: 'official', discount: 15 },
+      { id: 'tb_300_50', label: '满300减50', type: 'threshold', threshold: 300, discount: 50 },
+      { id: 'tb_200_30', label: '满200减30', type: 'threshold', threshold: 200, discount: 30 },
+    ],
+    crossStore: true
+  },
+  jd: {
+    name: '京东', icon: '🔴',
+    rules: [
+      { id: 'jd_299_50', label: '满299减50', type: 'threshold', threshold: 299, discount: 50 },
+      { id: 'jd_200_20', label: '满200减20', type: 'threshold', threshold: 200, discount: 20 },
+    ],
+    crossStore: false
+  },
+  pdd: {
+    name: '拼多多', icon: '🟤',
+    rules: [
+      { id: 'pdd_200_20', label: '满200减20', type: 'threshold', threshold: 200, discount: 20 },
+    ],
+    crossStore: false
+  }
 };
-const INSPIRE=['纸巾','手机膜','垃圾袋','牙膏','洗衣液','零食','袜子','数据线','笔记本','发圈','洗洁精','湿巾','牙刷','护手霜','收纳袋'];
-const PERSONAS={
-  mama:{name:'宝妈囤货',items:[
-    {name:'花王纸尿裤L号',price:129,qty:2,store:'天猫母婴旗舰店',platform:'tb',type:'must'},
-    {name:'飞鹤奶粉3段',price:258,qty:1,store:'天猫母婴旗舰店',platform:'tb',type:'must'},
-    {name:'婴儿湿巾80抽*5',price:39.9,qty:2,store:'天猫母婴旗舰店',platform:'tb',type:'must'},
-    {name:'宝宝辅食面条',price:29.9,qty:3,store:'淘宝C店',platform:'tb',type:'fill'},
-    {name:'儿童防晒霜',price:68,qty:1,store:'天猫美妆店',platform:'tb',type:'must'},
-  ]},
-  student:{name:'学生党',items:[
-    {name:'考研英语真题',price:45.8,qty:1,store:'当当自营',platform:'jd',type:'must'},
-    {name:'中性笔0.5mm*20',price:19.9,qty:1,store:'京东自营',platform:'jd',type:'must'},
-    {name:'笔记本A5*5',price:25.8,qty:1,store:'京东自营',platform:'jd',type:'must'},
-    {name:'零食大礼包',price:39.9,qty:1,store:'京东超市',platform:'jd',type:'fill'},
-    {name:'手机壳',price:9.9,qty:1,store:'淘宝C店',platform:'tb',type:'fill'},
-  ]},
-  beauty:{name:'美妆护肤',items:[
-    {name:'兰蔻小黑瓶50ml',price:1080,qty:1,store:'天猫美妆旗舰店',platform:'tb',type:'must'},
-    {name:'雅诗兰黛眼霜15ml',price:590,qty:1,store:'天猫美妆旗舰店',platform:'tb',type:'must'},
-    {name:'完美日记眼影盘',price:89.9,qty:1,store:'天猫彩妆店',platform:'tb',type:'fill'},
-    {name:'化妆棉100片',price:15.9,qty:2,store:'淘宝C店',platform:'tb',type:'fill'},
-  ]},
-  home:{name:'家居家电',items:[
-    {name:'美的空调1.5匹',price:3299,qty:1,store:'京东自营',platform:'jd',type:'must'},
-    {name:'小米扫地机器人',price:1999,qty:1,store:'京东自营',platform:'jd',type:'must'},
-    {name:'垃圾袋100只',price:12.9,qty:2,store:'京东超市',platform:'jd',type:'fill'},
-  ]}
-};
+
+const INSPIRE = ['纸巾','手机膜','垃圾袋','牙膏','洗衣液','零食','袜子','数据线','笔记本','发圈','洗洁精','湿巾','牙刷','护手霜','收纳袋'];
+const HISTORY_KEY = 'bc_history';
+const STATE_KEY = 'bc618v5';
+const MAX_HISTORY = 5;
 
 // ===== STATE =====
-let S={products:[],stores:[],platform:'tb',rule:null,toggles:{},nextId:1,selectedStore:0};
-let addVisible=false,curTab='manual',fType='must',ocrData=[];
+let S = { products: [], stores: [], platform: 'tb', rule: null, toggles: {}, nextId: 1, selectedStore: 0, editingId: null, foldedStores: [] };
+let addVisible = false, curTab = 'manual', fType = 'must';
+let historyTimer = null;
 
 // ===== INIT =====
-(function(){
-  const h=new Date().getHours();
-  document.getElementById('heroGreet').textContent=h<12?'☀️ 早上好':h<18?'🌤️ 下午好':'🌙 晚上好';
+(function() {
+  const h = new Date().getHours();
+  document.getElementById('heroGreet').textContent = h < 12 ? '☀️ 早上好' : h < 18 ? '🌤️ 下午好' : '🌙 晚上好';
   load();
-  if(!S.rule)S.rule=PLATFORMS.tb.rules[1];
-  renderRules();render();
+  if (!S.rule) S.rule = PLATFORMS.tb.rules[1];
+  renderRules(); render(); renderHistory();
 })();
 
 // ===== PERSISTENCE =====
-function save(){try{localStorage.setItem('bc618v3',JSON.stringify(S))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem('bc618v3'));if(d&&d.products){S={...S,...d};renderRules()}}catch(e){}}
+function save() { try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); } catch(e) {} }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STATE_KEY) || localStorage.getItem('bc618v4') || localStorage.getItem('bc618v3'));
+    if (d && d.products) S = { ...S, ...d };
+  } catch(e) {}
+}
 
-// ===== PERSONAS =====
-function loadPersona(key){
-  const p=PERSONAS[key];if(!p)return;
-  document.querySelectorAll('.persona-card').forEach(c=>c.classList.remove('on'));
-  event.currentTarget.classList.add('on');
-  S.products=[];S.stores=[];S.nextId=1;
-  p.items.forEach(item=>{
-    let storeIdx=S.stores.findIndex(s=>s.name===item.store);
-    if(storeIdx<0){storeIdx=S.stores.length;S.stores.push({name:item.store,platform:item.platform});}
-    S.products.push({id:S.nextId++,name:item.name,price:item.price,qty:item.qty,storeIdx,platformDiscount:true,shopCoupon:0,originalPrice:null,type:item.type,checked:true});
+// ===== TOAST =====
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1500);
+}
+
+// ===== CONFIRM MODAL =====
+let confirmCb = null;
+function showConfirm(title, msg, cb) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent = msg;
+  confirmCb = cb;
+  document.getElementById('confirmModal').classList.add('show');
+}
+function closeConfirm(result) {
+  document.getElementById('confirmModal').classList.remove('show');
+  if (confirmCb) { confirmCb(result); confirmCb = null; }
+}
+
+// ===== HISTORY =====
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch(e) { return []; }
+}
+function saveHistory() {
+  if (!S.products.length) return;
+  const entry = {
+    time: Date.now(),
+    platform: S.platform,
+    rule: S.rule ? S.rule.label : '',
+    products: JSON.parse(JSON.stringify(S.products)),
+    stores: JSON.parse(JSON.stringify(S.stores)),
+    total: S.products.filter(p => p.checked).reduce((s, p) => s + p.price * p.qty, 0)
+  };
+  let hist = getHistory();
+  // Deduplicate by products hash
+  const hash = JSON.stringify(entry.products.map(p => ({ n: p.name, p: p.price, q: p.qty })));
+  hist = hist.filter(h => JSON.stringify(h.products.map(p => ({ n: p.name, p: p.price, q: p.qty }))) !== hash);
+  hist.unshift(entry);
+  if (hist.length > MAX_HISTORY) hist = hist.slice(0, MAX_HISTORY);
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(hist)); } catch(e) {}
+}
+function renderHistory() {
+  const hist = getHistory();
+  const bar = document.getElementById('historyBar');
+  const scroll = document.getElementById('historyScroll');
+  if (!hist.length) { bar.style.display = 'none'; return; }
+  bar.style.display = 'block';
+  scroll.innerHTML = hist.map((h, i) => {
+    const date = new Date(h.time);
+    const timeStr = `${date.getMonth()+1}/${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2,'0')}`;
+    const count = h.products.length;
+    return `<div class="history-card" onclick="loadHistory(${i})">
+      <button class="h-del" onclick="event.stopPropagation();delHistory(${i})">✕</button>
+      <div class="h-time">${timeStr}</div>
+      <div class="h-price">¥${h.total.toFixed(2)}</div>
+      <div class="h-info">${count}件商品 · ${h.rule || ''}</div>
+    </div>`;
+  }).join('');
+}
+function loadHistory(i) {
+  const hist = getHistory();
+  const entry = hist[i]; if (!entry) return;
+  showConfirm('加载历史记录', '加载会清空当前商品，继续？', ok => {
+    if (!ok) return;
+    S.products = entry.products;
+    S.stores = entry.stores;
+    S.platform = entry.platform || 'tb';
+    S.foldedStores = [];
+    if (entry.rule) {
+      const plat = PLATFORMS[S.platform];
+      S.rule = plat?.rules.find(r => r.label === entry.rule) || plat?.rules[0];
+    }
+    S.editingId = null;
+    renderRules(); render();
+    showToast('✅ 已加载历史记录');
   });
-  S.platform=p.items[0].platform||'tb';
-  S.rule=PLATFORMS[S.platform]?.rules[1]||PLATFORMS[S.platform]?.rules[0];
-  renderRules();render();
-  document.getElementById('rulesPanel').classList.add('show');
+}
+function delHistory(i) {
+  let hist = getHistory();
+  hist.splice(i, 1);
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(hist)); } catch(e) {}
+  renderHistory();
 }
 
 // ===== RULES =====
-function renderRules(){
-  const plat=PLATFORMS[S.platform];
-  document.getElementById('platPills').innerHTML=Object.entries(PLATFORMS).map(([k,v])=>
-    `<div class="rp-pill ${S.platform===k?'on':''}" onclick="setPlatform('${k}')">${v.name}</div>`
+function renderRules() {
+  const plat = PLATFORMS[S.platform];
+  document.getElementById('platPills').innerHTML = Object.entries(PLATFORMS).map(([k, v]) =>
+    `<div class="rp-pill ${S.platform === k ? 'on' : ''}" onclick="setPlatform('${k}')">${v.icon} ${v.name}</div>`
   ).join('');
-  document.getElementById('rulePills').innerHTML=(plat?.rules||[]).map(r=>
-    `<div class="rp-pill ${S.rule&&S.rule.id===r.id?'on':''}" onclick="setRule('${r.id}')">${r.label}</div>`
+  document.getElementById('rulePills').innerHTML = (plat?.rules || []).map(r =>
+    `<div class="rp-pill ${S.rule && S.rule.id === r.id ? 'on' : ''}" onclick="setRule('${r.id}')">${r.label}</div>`
   ).join('');
-  document.getElementById('rpBadge').textContent=S.rule?S.rule.label:'未选择';
+  document.getElementById('rpBadge').textContent = S.rule ? S.rule.label : '未选择';
 }
-function setPlatform(k){S.platform=k;S.rule=PLATFORMS[k]?.rules[1]||PLATFORMS[k]?.rules[0];renderRules();recalc()}
-function setRule(id){const plat=PLATFORMS[S.platform];S.rule=plat?.rules.find(r=>r.id===id);renderRules();recalc()}
-function toggleRules(){const p=document.getElementById('rulesPanel');p.classList.add('show');p.classList.toggle('open')}
-function toggleRulesBody(){document.getElementById('rulesPanel').classList.toggle('open')}
+function setPlatform(k) { S.platform = k; S.rule = PLATFORMS[k]?.rules[1] || PLATFORMS[k]?.rules[0]; renderRules(); recalc(); }
+function setRule(id) { const plat = PLATFORMS[S.platform]; S.rule = plat?.rules.find(r => r.id === id); renderRules(); recalc(); }
+function toggleRules() { const p = document.getElementById('rulesPanel'); p.classList.add('show'); p.classList.toggle('open'); }
+function toggleRulesBody() { document.getElementById('rulesPanel').classList.toggle('open'); }
 
 // ===== TOGGLES =====
-function toggleT(k){S.toggles[k]=!S.toggles[k];toggleTUI(k,S.toggles[k]);recalc()}
-function toggleTUI(k,on){
-  const cm={88:'t88',guobu:'tGuoBu',hongbao:'tHongBao',yijiu:'tYiJiu',deposit:'tDeposit'};
-  const em={88:'e88',guobu:'eGuoBu',hongbao:'eHongBao',yijiu:'eYiJiu',deposit:'eDeposit'};
-  document.getElementById(cm[k])?.classList.toggle('on',on);
-  document.getElementById(em[k])?.classList.toggle('show',on);
+function toggleT(k) { S.toggles[k] = !S.toggles[k]; toggleTUI(k, S.toggles[k]); recalc(); }
+function toggleTUI(k, on) {
+  const cm = { 88:'t88', guobu:'tGuoBu', hongbao:'tHongBao', yijiu:'tYiJiu', deposit:'tDeposit' };
+  const em = { 88:'e88', guobu:'eGuoBu', hongbao:'eHongBao', yijiu:'eYiJiu', deposit:'eDeposit' };
+  document.getElementById(cm[k])?.classList.toggle('on', on);
+  document.getElementById(em[k])?.classList.toggle('show', on);
 }
-['v88','vGuoBu'].forEach(id=>{document.getElementById(id)?.addEventListener('change',recalc)});
-['vHongBao','vYiJiu','vDepPay','vDepDeduct'].forEach(id=>{document.getElementById(id)?.addEventListener('input',recalc)});
+['v88','vGuoBu'].forEach(id => { document.getElementById(id)?.addEventListener('change', recalc); });
+['vHongBao','vYiJiu','vDepPay','vDepDeduct'].forEach(id => { document.getElementById(id)?.addEventListener('input', recalc); });
 
 // ===== PASTE =====
-function handlePaste(){
-  const text=document.getElementById('mainPaste').value.trim();
-  if(!text)return;
-  const parsed=parseLink(text);
-  if(parsed.price){
-    autoAdd(parsed.name,parsed.price,parsed.store,parsed.platform);
-    document.getElementById('mainPaste').value='';
-  }else{
-    showAdd('paste');document.getElementById('fPaste').value=text;
+function handlePaste() {
+  const text = document.getElementById('mainPaste').value.trim();
+  if (!text) return;
+  const parsed = parseLink(text);
+  if (parsed.price) {
+    autoAdd(parsed.name, parsed.price, parsed.store, parsed.platform);
+    document.getElementById('mainPaste').value = '';
+    showToast(`✅ 已添加：${parsed.name}`);
+  } else {
+    showToast('❌ 未识别到商品信息，请手动添加');
+    showAdd('manual');
   }
 }
-document.getElementById('mainPaste').addEventListener('keydown',e=>{if(e.key==='Enter')handlePaste()});
+document.getElementById('mainPaste').addEventListener('keydown', e => { if (e.key === 'Enter') handlePaste(); });
 
-function parseLink(text){
-  let name='',price=0,store='',platform=S.platform;
-  if(text.match(/taobao|tb\.cn|tmall|淘宝|天猫/i))platform='tb';
-  else if(text.match(/jd\.com|京东/i))platform='jd';
-  const pm=text.match(/[¥￥]\s*(\d+\.?\d*)/);
-  if(pm)price=parseFloat(pm[1]);
-  if(!price){const pm2=text.match(/(\d+\.?\d*)\s*元/);if(pm2)price=parseFloat(pm2[1]);}
-  // Try to detect store name
-  const storeMatch=text.match(/(?:来自|店铺|@|shop)\s*[:：]?\s*(.+?)[\n\r]/);
-  if(storeMatch)store=storeMatch[1].trim().substring(0,20);
-  const lines=text.split('\n').filter(l=>l.trim()&&!l.match(/^[¥￥]/)&&!l.match(/^http/)&&l.trim().length>1);
-  name=lines[0]?.trim().substring(0,30)||'';
-  if(!name)name=platform==='jd'?'京东商品':'淘宝商品';
-  return{name,price,store,platform};
+function parseLink(text) {
+  let name = '', price = 0, store = '', platform = S.platform;
+
+  // Platform detection
+  if (text.match(/taobao|tb\.cn|tmall|淘宝|天猫|₤|₳|₴/i)) platform = 'tb';
+  else if (text.match(/jd\.com|京东|u\.jd/i)) platform = 'jd';
+  else if (text.match(/pinduoduo|pdd|拼多多/i)) platform = 'pdd';
+
+  // Taobao command (₤xxx₤ format)
+  const cmdMatch = text.match(/[₤₳₴¥￥](.+?)[₤₳₴¥￥]/);
+  if (cmdMatch) {
+    // Extract price from command
+    const pm = text.match(/[¥￥]\s*(\d+\.?\d*)/);
+    if (pm) price = parseFloat(pm[1]);
+    // Try to get name from surrounding text
+    const lines = text.replace(/[₤₳₴¥￥].+?[₤₳₴¥￥]/g, '').split('\n').filter(l => l.trim().length > 1);
+    name = lines[0]?.trim().substring(0, 30) || '淘宝商品';
+    return { name, price, store, platform };
+  }
+
+  // Standard price extraction
+  const pm = text.match(/[¥￥]\s*(\d+\.?\d*)/);
+  if (pm) price = parseFloat(pm[1]);
+  if (!price) { const pm2 = text.match(/(\d+\.?\d*)\s*元/); if (pm2) price = parseFloat(pm2[1]); }
+  if (!price) { const pm3 = text.match(/price["':\s]*(\d+\.?\d*)/i); if (pm3) price = parseFloat(pm3[1]); }
+
+  // Store detection
+  const storeMatch = text.match(/(?:来自|店铺|@|shop|店)\s*[:：]?\s*(.+?)[\n\r,，]/);
+  if (storeMatch) store = storeMatch[1].trim().substring(0, 20);
+
+  // Name extraction
+  const lines = text.split('\n').filter(l => l.trim() && !l.match(/^[¥￥]/) && !l.match(/^https?:\/\//) && l.trim().length > 1);
+  name = lines[0]?.trim().substring(0, 30) || '';
+  if (!name) name = platform === 'jd' ? '京东商品' : platform === 'pdd' ? '拼多多商品' : '淘宝商品';
+
+  return { name, price, store, platform };
 }
 
-function autoAdd(name,price,storeName,platform){
-  let storeIdx=S.stores.findIndex(s=>s.name===storeName);
-  if(storeIdx<0&&storeName){storeIdx=S.stores.length;S.stores.push({name:storeName,platform})}
-  if(!storeName){
-    // Default store for platform
-    storeIdx=S.stores.findIndex(s=>s.platform===platform);
-    if(storeIdx<0){storeIdx=S.stores.length;S.stores.push({name:platform==='jd'?'京东店铺':'淘宝店铺',platform})}
+function autoAdd(name, price, storeName, platform) {
+  let storeIdx = S.stores.findIndex(s => s.name === storeName);
+  if (storeIdx < 0 && storeName) { storeIdx = S.stores.length; S.stores.push({ name: storeName, platform }); }
+  if (!storeName) {
+    storeIdx = S.stores.findIndex(s => s.platform === platform);
+    if (storeIdx < 0) {
+      const pName = platform === 'jd' ? '京东店铺' : platform === 'pdd' ? '拼多多店铺' : '淘宝店铺';
+      storeIdx = S.stores.length; S.stores.push({ name: pName, platform });
+    }
   }
-  S.products.push({id:S.nextId++,name,price,qty:1,storeIdx,platformDiscount:true,shopCoupon:0,originalPrice:null,type:'must',checked:true});
-  if(platform!==S.platform){S.platform=platform;S.rule=PLATFORMS[platform]?.rules[1]||PLATFORMS[platform]?.rules[0];renderRules()}
+  S.products.push({ id: S.nextId++, name, price, qty: 1, storeIdx, platformDiscount: true, shopCoupon: 0, originalPrice: null, type: 'must', checked: true });
+  if (platform !== S.platform) { S.platform = platform; S.rule = PLATFORMS[platform]?.rules[1] || PLATFORMS[platform]?.rules[0]; renderRules(); }
   render();
-  if(S.products.length===1)document.getElementById('rulesPanel').classList.add('show');
+  if (S.products.length === 1) { document.getElementById('rulesPanel').classList.add('show', 'open'); }
 }
 
 // ===== ADD FORM =====
-function showAdd(tab){
-  addVisible=true;document.getElementById('addForm').classList.add('show');document.getElementById('addBtn').style.display='none';
-  switchTab(tab||'manual');clearForm();renderStoreSel();
-  document.getElementById('addForm').scrollIntoView({behavior:'smooth',block:'center'});
+function showAdd(tab) {
+  addVisible = true; document.getElementById('addForm').classList.add('show'); document.getElementById('addBtn').style.display = 'none';
+  switchTab(tab || 'manual'); clearForm(); renderStoreSel();
+  document.getElementById('addForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-function hideAdd(){addVisible=false;document.getElementById('addForm').classList.remove('show');if(S.products.length)document.getElementById('addBtn').style.display='flex'}
-function clearForm(){['fName','fPrice','fShopC','fOrig','fPaste'].forEach(id=>document.getElementById(id).value='');document.getElementById('fQty').value='1';document.getElementById('fPlat').classList.add('on');setFType('must')}
-function switchTab(tab){
-  curTab=tab;
-  document.querySelectorAll('.add-tab').forEach((t,i)=>t.classList.toggle('on',(tab==='manual'?i===0:tab==='paste'?i===1:i===2)));
-  document.getElementById('tabManual').style.display=tab==='manual'?'block':'none';
-  document.getElementById('tabPaste').classList.toggle('show',tab==='paste');
-  document.getElementById('tabOcr').classList.toggle('show',tab==='ocr');
-  document.getElementById('addBtns').style.display=tab==='ocr'?'none':'flex';
-  document.getElementById('ocrBatchBtn').style.display=tab==='ocr'?'block':'none';
+function hideAdd() { addVisible = false; document.getElementById('addForm').classList.remove('show'); if (S.products.length) document.getElementById('addBtn').style.display = 'flex'; }
+function clearForm() { ['fName','fPrice','fShopC','fOrig','fPaste'].forEach(id => document.getElementById(id).value = ''); document.getElementById('fQty').value = '1'; document.getElementById('fPlat').classList.add('on'); setFType('must'); }
+function switchTab(tab) {
+  curTab = tab;
+  document.querySelectorAll('.add-tab').forEach((t, i) => t.classList.toggle('on', (tab === 'manual' ? i === 0 : i === 1)));
+  document.getElementById('tabManual').style.display = tab === 'manual' ? 'block' : 'none';
+  document.getElementById('tabPaste').classList.toggle('show', tab === 'paste');
+  document.getElementById('addBtns').style.display = 'flex';
 }
-function setFType(t){fType=t;document.getElementById('fMust').classList.toggle('on',t==='must');document.getElementById('fFill').classList.toggle('on',t==='fill')}
+function setFType(t) { fType = t; document.getElementById('fMust').classList.toggle('on', t === 'must'); document.getElementById('fFill').classList.toggle('on', t === 'fill'); }
 
-function renderStoreSel(){
-  const wrap=document.getElementById('storeSelWrap');
-  wrap.innerHTML=S.stores.map((s,i)=>`<div class="store-sel-chip ${S.selectedStore===i?'on':''}" onclick="selectStore(${i})">${s.name}</div>`).join('')+
+function renderStoreSel() {
+  const wrap = document.getElementById('storeSelWrap');
+  wrap.innerHTML = S.stores.map((s, i) => `<div class="store-sel-chip ${S.selectedStore === i ? 'on' : ''}" onclick="selectStore(${i})">${PLATFORMS[s.platform]?.icon || '🏪'} ${s.name}</div>`).join('') +
     `<div class="store-sel-chip new" onclick="addNewStore()">+ 新店铺</div>`;
 }
-function selectStore(i){S.selectedStore=i;renderStoreSel()}
-function addNewStore(){
-  const name=prompt('输入店铺名称：');
-  if(!name)return;
-  S.stores.push({name,platform:S.platform});
-  S.selectedStore=S.stores.length-1;
+function selectStore(i) { S.selectedStore = i; renderStoreSel(); }
+function addNewStore() {
+  const name = prompt('输入店铺名称：');
+  if (!name) return;
+  S.stores.push({ name, platform: S.platform });
+  S.selectedStore = S.stores.length - 1;
   renderStoreSel();
 }
 
-function submitAdd(){
-  if(curTab==='paste'){
-    const text=document.getElementById('fPaste').value.trim();
-    if(!text)return alert('请粘贴链接');
-    const p=parseLink(text);
-    if(!p.price)return alert('未识别价格');
-    autoAdd(p.name,p.price,p.store,p.platform);hideAdd();return;
+function submitAdd() {
+  if (curTab === 'paste') {
+    const text = document.getElementById('fPaste').value.trim();
+    if (!text) return alert('请粘贴链接');
+    const p = parseLink(text);
+    if (!p.price) return alert('未识别价格，请手动输入');
+    autoAdd(p.name, p.price, p.store, p.platform); hideAdd(); return;
   }
-  const name=document.getElementById('fName').value.trim();
-  const price=parseFloat(document.getElementById('fPrice').value);
-  if(!name||!price)return alert('请输入商品名和价格');
+  const name = document.getElementById('fName').value.trim();
+  const price = parseFloat(document.getElementById('fPrice').value);
+  if (!name || !price) return alert('请输入商品名和价格');
   S.products.push({
-    id:S.nextId++,name,price,
-    qty:parseInt(document.getElementById('fQty').value)||1,
-    storeIdx:S.selectedStore,
-    platformDiscount:document.getElementById('fPlat').classList.contains('on'),
-    shopCoupon:parseFloat(document.getElementById('fShopC').value)||0,
-    originalPrice:parseFloat(document.getElementById('fOrig').value)||null,
-    type:fType,checked:true
+    id: S.nextId++, name, price,
+    qty: parseInt(document.getElementById('fQty').value) || 1,
+    storeIdx: S.selectedStore,
+    platformDiscount: document.getElementById('fPlat').classList.contains('on'),
+    shopCoupon: parseFloat(document.getElementById('fShopC').value) || 0,
+    originalPrice: parseFloat(document.getElementById('fOrig').value) || null,
+    type: fType, checked: true
   });
-  hideAdd();render();
+  hideAdd(); render();
 }
 
-// ===== OCR =====
-const ocrDrop=document.getElementById('ocrDrop');
-ocrDrop.addEventListener('dragover',e=>{e.preventDefault();ocrDrop.classList.add('over')});
-ocrDrop.addEventListener('dragleave',()=>ocrDrop.classList.remove('over'));
-ocrDrop.addEventListener('drop',e=>{e.preventDefault();ocrDrop.classList.remove('over');const f=e.dataTransfer.files[0];if(f?.type.startsWith('image/'))doOCR(f)});
-function handleOCR(i){if(i.files[0])doOCR(i.files[0])}
-async function doOCR(file){
-  const preview=document.getElementById('ocrPreview');
-  const reader=new FileReader();
-  reader.onload=e=>{preview.src=e.target.result;preview.style.display='block'};
-  reader.readAsDataURL(file);
-  const bar=document.getElementById('ocrBar'),fill=document.getElementById('ocrFill'),text=document.getElementById('ocrText');
-  bar.classList.add('show');fill.style.width='10%';text.textContent='准备识别...';
-  try{
-    const result=await Tesseract.recognize(file,'chi_sim+eng',{logger:m=>{if(m.status==='recognizing text'){const p=Math.round(m.progress*100);fill.style.width=p+'%';text.textContent=`识别中 ${p}%`}}});
-    fill.style.width='100%';text.textContent='解析中...';parseOCR(result.data.text);
-  }catch(e){text.textContent='识别失败'}
+// ===== INLINE EDIT =====
+function startEdit(id) { S.editingId = id; renderStoreGroups(); }
+function cancelEdit() { S.editingId = null; renderStoreGroups(); }
+function saveEdit(id) {
+  const p = S.products.find(p => p.id === id); if (!p) return;
+  const np = parseFloat(document.getElementById('editPrice_' + id)?.value);
+  const nq = parseInt(document.getElementById('editQty_' + id)?.value);
+  if (np > 0) p.price = np;
+  if (nq > 0) p.qty = nq;
+  S.editingId = null; render();
 }
-function parseOCR(raw){
-  const lines=raw.split('\n').map(l=>l.trim()).filter(l=>l.length>2);
-  const skip=/^(合计|总价|优惠|折扣|满减|运费|数量|小计|删除|编辑|结算|去结算|购物车|已选|全选|店铺|原价|促销|到手|参考|活动|券后)/;
-  const pp=[/[¥￥]\s*(\d+\.?\d*)/,/(\d+\.?\d*)\s*元/,/(\d+\.\d{2})\b/];
-  const items=[];
-  for(const line of lines){
-    if(skip.test(line))continue;
-    let price=0,name=line;
-    for(const p of pp){const m=line.match(p);if(m){price=parseFloat(m[1]);name=line.replace(p,'').replace(/[¥￥元]/g,'').trim();break}}
-    name=name.replace(/\s+/g,' ').replace(/[×xX]\d+/,'').trim();
-    if(price>0&&name.length>=2&&!items.find(i=>i.name===name))items.push({name,price,checked:true});
-  }
-  ocrData=items;
-  const box=document.getElementById('ocrBox'),text=document.getElementById('ocrText');
-  if(!items.length){text.textContent='未识别到商品';box.classList.remove('show');return}
-  text.textContent=`找到 ${items.length} 个商品`;
-  box.classList.add('show');
-  box.innerHTML=ocrData.map((item,i)=>`<div class="ocr-item"><input type="checkbox" ${item.checked?'checked':''} onchange="ocrData[${i}].checked=this.checked"><input type="text" class="oi-n" value="${esc(item.name)}" onchange="ocrData[${i}].name=this.value"><input type="number" class="oi-p" value="${item.price}" step="0.01" onchange="ocrData[${i}].price=parseFloat(this.value)||0"></div>`).join('')+
-    `<button class="af-btn af-btn-r" style="width:100%;margin-top:8px" onclick="batchOCR()">✓ 批量添加</button>`;
+
+// ===== MOVE TO STORE =====
+let moveProdId = null;
+function openMove(id) {
+  moveProdId = id;
+  const p = S.products.find(p => p.id === id); if (!p) return;
+  const list = document.getElementById('moveList');
+  list.innerHTML = S.stores.map((s, i) =>
+    `<div class="move-item ${i === p.storeIdx ? 'on' : ''}" onclick="doMove(${i})" style="${i === p.storeIdx ? 'border-color:var(--blue);background:var(--blue-l)' : ''}">
+      ${PLATFORMS[s.platform]?.icon || '🏪'} ${esc(s.name)} ${i === p.storeIdx ? '（当前）' : ''}
+    </div>`
+  ).join('') + `<div class="move-item" onclick="doMoveNew()" style="border-style:dashed;border-color:var(--orange);color:var(--orange)">+ 新店铺</div>`;
+  document.getElementById('moveModal').classList.add('show');
 }
-function batchOCR(){
-  const checked=ocrData.filter(i=>i.checked);
-  if(!checked.length)return alert('请至少选一个');
-  checked.forEach(item=>autoAdd(item.name,item.price,'',S.platform));
-  hideAdd();
+function doMove(storeIdx) {
+  const p = S.products.find(p => p.id === moveProdId); if (!p) return;
+  p.storeIdx = storeIdx;
+  closeMove(); render();
 }
+function doMoveNew() {
+  const name = prompt('输入店铺名称：'); if (!name) return;
+  S.stores.push({ name, platform: S.platform });
+  doMove(S.stores.length - 1);
+}
+function closeMove() { document.getElementById('moveModal').classList.remove('show'); moveProdId = null; }
+document.getElementById('moveModal').addEventListener('click', e => { if (e.target.id === 'moveModal') closeMove(); });
 
 // ===== CALC ENGINE =====
-function calc(){
-  const checked=S.products.filter(p=>p.checked);
-  if(!checked.length)return null;
+function calc() {
+  const checked = S.products.filter(p => p.checked);
+  if (!checked.length) return null;
 
-  // Group by store
-  const groups={};
-  checked.forEach(p=>{
-    const si=p.storeIdx??0;
-    if(!groups[si])groups[si]={items:[],store:S.stores[si]||{name:'默认',platform:S.platform}};
+  const isCrossStore = PLATFORMS[S.platform]?.crossStore;
+  const groups = {};
+  checked.forEach(p => {
+    const si = p.storeIdx ?? 0;
+    if (!groups[si]) groups[si] = { items: [], store: S.stores[si] || { name: '默认', platform: S.platform } };
     groups[si].items.push(p);
   });
 
-  let totalOrig=0,totalDisc=0,allBreakdown=[],allDiscItems=[],allSchemes=[];
-  let storeResults=[];
+  let totalOrig = 0, totalDisc = 0, allBreakdown = [], allDiscItems = [], allSchemes = [];
+  let storeResults = [];
+  let crossPartTotal = 0;
 
-  Object.entries(groups).forEach(([si,group])=>{
-    const store=group.store;
-    const items=group.items;
-    const storeTotal=items.reduce((s,p)=>s+p.price*p.qty,0);
-    const partTotal=items.filter(p=>p.platformDiscount).reduce((s,p)=>s+p.price*p.qty,0);
-    totalOrig+=storeTotal;
+  if (isCrossStore && S.rule?.type === 'threshold') {
+    Object.values(groups).forEach(g => { g.items.forEach(p => { if (p.platformDiscount) crossPartTotal += p.price * p.qty; }); });
+  }
 
-    // Per-store discount calc (simplified: use global rule for threshold)
-    let depSave=0,offSave=0,thrSave=0,shopSave=0;
+  Object.entries(groups).forEach(([si, group]) => {
+    const store = group.store, items = group.items;
+    const storeTotal = items.reduce((s, p) => s + p.price * p.qty, 0);
+    const partTotal = items.filter(p => p.platformDiscount).reduce((s, p) => s + p.price * p.qty, 0);
+    totalOrig += storeTotal;
 
-    // Official discount
-    if(S.rule&&S.rule.type==='official'){
-      items.forEach(p=>{if(p.originalPrice&&p.originalPrice>p.price)offSave+=(p.originalPrice-p.price)*p.qty});
+    let offSave = 0, thrSave = 0, shopSave = 0;
+
+    if (S.rule?.type === 'official') {
+      items.forEach(p => { if (p.originalPrice && p.originalPrice > p.price) offSave += (p.originalPrice - p.price) * p.qty; });
     }
-    // Threshold
-    if(S.rule&&S.rule.type==='threshold'&&S.rule.threshold>0){
-      thrSave=Math.floor(partTotal/S.rule.threshold)*S.rule.discount;
+    if (S.rule?.type === 'threshold' && S.rule.threshold > 0) {
+      if (isCrossStore) {
+        const crossThrSave = Math.floor(crossPartTotal / S.rule.threshold) * S.rule.discount;
+        const ratio = crossPartTotal > 0 ? partTotal / crossPartTotal : 0;
+        thrSave = crossThrSave * ratio;
+      } else {
+        thrSave = Math.floor(partTotal / S.rule.threshold) * S.rule.discount;
+      }
     }
-    // Shop coupons
-    items.forEach(p=>{if(p.shopCoupon>0)shopSave+=p.shopCoupon});
+    items.forEach(p => { if (p.shopCoupon > 0) shopSave += p.shopCoupon; });
 
-    const storeDisc=depSave+offSave+thrSave+shopSave;
-    totalDisc+=storeDisc;
+    const storeDisc = offSave + thrSave + shopSave;
+    totalDisc += storeDisc;
 
-    // Gap for this store
-    let gap=0,nextD=0;
-    if(S.rule&&S.rule.type==='threshold'&&S.rule.threshold>0){
-      const T=S.rule.threshold,D=S.rule.discount;
-      gap=Math.ceil(partTotal/T)*T-partTotal;
-      if(gap===0)gap=T; // next tier
-      nextD=D;
+    let gap = 0, nextD = 0;
+    if (S.rule?.type === 'threshold' && S.rule.threshold > 0) {
+      const T = S.rule.threshold, D = S.rule.discount;
+      if (isCrossStore) {
+        const rem = crossPartTotal % T;
+        gap = rem === 0 ? T : T - rem;
+      } else {
+        const rem = partTotal % T;
+        gap = rem === 0 ? T : T - rem;
+      }
+      nextD = D;
     }
 
-    storeResults.push({store,items,storeTotal,storeDisc,gap,nextD,thrSave});
+    storeResults.push({ store, items, storeTotal, storeDisc, gap, nextD, thrSave, partTotal });
 
-    // Breakdown
-    items.forEach(p=>{
-      const itemT=p.price*p.qty;
-      const ratio=storeTotal>0?itemT/storeTotal:0;
-      const itemD=storeDisc*ratio;
-      const after=(itemT-itemD)/p.qty;
-      allBreakdown.push({id:p.id,name:p.name,orig:p.price,after,diff:after-p.price,storeName:store.name});
+    items.forEach(p => {
+      const itemT = p.price * p.qty;
+      const ratio = storeTotal > 0 ? itemT / storeTotal : 0;
+      const itemD = storeDisc * ratio;
+      const after = Math.max(0, (itemT - itemD) / p.qty);
+      allBreakdown.push({ id: p.id, name: p.name, orig: p.price, after, saved: p.price - after, storeName: store.name });
     });
   });
 
-  // Global extras (88VIP, guobu, hongbao, yijiu)
-  let extraSave=0;
-  const subAfter=totalOrig-totalDisc;
+  const subAfter = totalOrig - totalDisc;
+  let extraSave = 0;
 
-  if(S.toggles['88']){
-    const v=document.getElementById('v88')?.value||'0';
-    if(v!=='0'){const[t,a]=v.split('_').map(Number);if(subAfter>=t)extraSave+=a}
-  }
-  if(S.toggles.guobu){
-    const v=document.getElementById('vGuoBu')?.value||'0';
-    let pct=0,cap=0;
-    if(v==='appliance_20'){pct=20;cap=2000}else if(v==='appliance_15'){pct=15;cap=1500}else if(v==='digital_15'){pct=15;cap=500}
-    if(pct>0)extraSave+=Math.min(subAfter*pct/100,cap);
-  }
-  if(S.toggles.hongbao)extraSave+=parseFloat(document.getElementById('vHongBao')?.value)||0;
-  if(S.toggles.yijiu)extraSave+=parseFloat(document.getElementById('vYiJiu')?.value)||0;
-  if(S.toggles.deposit){
-    const pay=parseFloat(document.getElementById('vDepPay')?.value)||0;
-    const deduct=parseFloat(document.getElementById('vDepDeduct')?.value)||0;
-    if(deduct>pay)extraSave+=deduct-pay;
-  }
+  // 88VIP 阈值用原价判断（88VIP 是在满减之前判断门槛的）
+  if (S.toggles['88']) { const v = document.getElementById('v88')?.value || '0'; if (v !== '0') { const [t, a] = v.split('_').map(Number); if (totalOrig >= t) extraSave += a; } }
+  if (S.toggles.guobu) { const v = document.getElementById('vGuoBu')?.value || '0'; let pct = 0, cap = 0; if (v === 'appliance_20') { pct = 20; cap = 2000; } else if (v === 'appliance_15') { pct = 15; cap = 1500; } else if (v === 'digital_15') { pct = 15; cap = 500; } if (pct > 0) extraSave += Math.min(subAfter * pct / 100, cap); }
+  if (S.toggles.hongbao) extraSave += parseFloat(document.getElementById('vHongBao')?.value) || 0;
+  if (S.toggles.yijiu) extraSave += parseFloat(document.getElementById('vYiJiu')?.value) || 0;
+  if (S.toggles.deposit) { const pay = parseFloat(document.getElementById('vDepPay')?.value) || 0; const deduct = parseFloat(document.getElementById('vDepDeduct')?.value) || 0; if (deduct > pay) extraSave += deduct - pay; }
 
-  totalDisc+=extraSave;
-  const finalPrice=Math.max(0,totalOrig-totalDisc);
+  totalDisc += extraSave;
+  const finalPrice = Math.max(0, totalOrig - totalDisc);
 
-  // Disc items
-  const discItems=[];
-  storeResults.forEach(sr=>{
-    if(sr.thrSave)discItems.push({name:`🎫 ${sr.store.name} 满减`,val:sr.thrSave});
-    if(sr.storeDisc>sr.thrSave)discItems.push({name:`🏷️ ${sr.store.name} 店铺券`,val:sr.storeDisc-sr.thrSave});
+  storeResults.forEach(sr => {
+    if (sr.thrSave > 0) allDiscItems.push({ name: `🎫 ${sr.store.name} 满减`, val: sr.thrSave });
+    if (sr.storeDisc > sr.thrSave + 0.01) allDiscItems.push({ name: `🏷️ ${sr.store.name} 店铺券`, val: sr.storeDisc - sr.thrSave });
   });
-  if(S.toggles['88']){const v=document.getElementById('v88')?.value||'0';if(v!=='0'){const[t,a]=v.split('_').map(Number);if(subAfter>=t)discItems.push({name:'👑 88VIP',val:a})}}
-  if(S.toggles.guobu){const v=document.getElementById('vGuoBu')?.value||'0';let pct=0,cap=0;if(v==='appliance_20'){pct=20;cap=2000}else if(v==='appliance_15'){pct=15;cap=1500}else if(v==='digital_15'){pct=15;cap=500}if(pct>0)discItems.push({name:'🏛️ 国补',val:Math.min(subAfter*pct/100,cap)})}
-  if(S.toggles.hongbao){const a=parseFloat(document.getElementById('vHongBao')?.value)||0;if(a>0)discItems.push({name:'🧧 红包',val:a})}
-  if(S.toggles.yijiu){const a=parseFloat(document.getElementById('vYiJiu')?.value)||0;if(a>0)discItems.push({name:'♻️ 以旧换新',val:a})}
-  if(S.toggles.deposit){const pay=parseFloat(document.getElementById('vDepPay')?.value)||0;const deduct=parseFloat(document.getElementById('vDepDeduct')?.value)||0;if(deduct>pay)discItems.push({name:'💎 定金膨胀',val:deduct-pay})}
+  if (S.toggles['88']) { const v = document.getElementById('v88')?.value || '0'; if (v !== '0') { const [t, a] = v.split('_').map(Number); if (totalOrig >= t) allDiscItems.push({ name: '👑 88VIP', val: a }); } }
+  if (S.toggles.guobu) { const v = document.getElementById('vGuoBu')?.value || '0'; let pct = 0, cap = 0; if (v === 'appliance_20') { pct = 20; cap = 2000; } else if (v === 'appliance_15') { pct = 15; cap = 1500; } else if (v === 'digital_15') { pct = 15; cap = 500; } if (pct > 0) allDiscItems.push({ name: '🏛️ 国补', val: Math.min(subAfter * pct / 100, cap) }); }
+  if (S.toggles.hongbao) { const a = parseFloat(document.getElementById('vHongBao')?.value) || 0; if (a > 0) allDiscItems.push({ name: '🧧 红包', val: a }); }
+  if (S.toggles.yijiu) { const a = parseFloat(document.getElementById('vYiJiu')?.value) || 0; if (a > 0) allDiscItems.push({ name: '♻️ 以旧换新', val: a }); }
+  if (S.toggles.deposit) { const pay = parseFloat(document.getElementById('vDepPay')?.value) || 0; const deduct = parseFloat(document.getElementById('vDepDeduct')?.value) || 0; if (deduct > pay) allDiscItems.push({ name: '💎 定金膨胀', val: deduct - pay }); }
 
-  // Schemes (sum of per-store gaps)
-  let schemes=[];
-  const smallestGap=storeResults.reduce((min,sr)=>sr.gap>0&&sr.gap<min?sr.gap:min,Infinity);
-  if(smallestGap<Infinity){
-    const gapStore=storeResults.find(sr=>sr.gap===smallestGap);
-    schemes.push({gap:smallestGap,extra:gapStore?.nextD||0,store:gapStore?.store?.name,best:true});
+  // Schemes
+  if (isCrossStore) {
+    const crossGap = storeResults.reduce((min, sr) => sr.gap > 0 && sr.gap < min ? sr.gap : min, Infinity);
+    if (crossGap < Infinity && crossGap > 0) {
+      const extra = S.rule?.discount || 0;
+      allSchemes.push({ gap: crossGap, extra, store: '跨店凑单', best: true, efficiency: extra / crossGap });
+    }
+  } else {
+    storeResults.forEach(sr => {
+      if (sr.gap > 0 && sr.nextD > 0) {
+        allSchemes.push({ gap: sr.gap, extra: sr.nextD, store: sr.store.name, best: false, efficiency: sr.nextD / sr.gap });
+      }
+    });
+    if (allSchemes.length > 0) { allSchemes.sort((a, b) => b.efficiency - a.efficiency); allSchemes[0].best = true; }
   }
 
-  return{totalOrig,totalDisc,finalPrice,storeResults,allBreakdown,discItems,schemes,groups};
+  return { totalOrig, totalDisc, finalPrice, storeResults, allBreakdown, discItems: allDiscItems, schemes: allSchemes, groups };
 }
 
 // ===== RENDER =====
-function render(){renderStoreGroups();renderGlobal();renderPrice();renderInspire();save()}
-function recalc(){render()}
+function render() {
+  renderStoreGroups(); renderGlobal(); renderPrice(); renderInspire();
+  renderEmpty(); save();
+  // 防抖保存历史：2秒内多次操作只存一次
+  clearTimeout(historyTimer);
+  historyTimer = setTimeout(saveHistory, 2000);
+}
+function recalc() { render(); }
 
-function renderStoreGroups(){
-  const container=document.getElementById('storeGroups');
-  const btn=document.getElementById('addBtn');
-  if(!S.products.length){container.innerHTML='';btn.style.display='none';return}
-  btn.style.display='flex';
+function renderEmpty() {
+  const el = document.getElementById('emptyState');
+  el.classList.toggle('show', S.products.length === 0);
+}
 
-  // Group products by store
-  const groups={};
-  S.products.forEach(p=>{
-    const si=p.storeIdx??0;
-    if(!groups[si])groups[si]={store:S.stores[si]||{name:'默认',platform:S.platform},items:[]};
+function renderStoreGroups() {
+  const container = document.getElementById('storeGroups');
+  const btn = document.getElementById('addBtn');
+  if (!S.products.length) { container.innerHTML = ''; btn.style.display = 'none'; return; }
+  btn.style.display = 'flex';
+
+  const groups = {};
+  S.products.forEach(p => {
+    const si = p.storeIdx ?? 0;
+    if (!groups[si]) groups[si] = { store: S.stores[si] || { name: '默认', platform: S.platform }, items: [] };
     groups[si].items.push(p);
   });
 
-  container.innerHTML=Object.entries(groups).map(([si,group])=>{
-    const store=group.store;
-    const items=group.items;
-    const total=items.filter(p=>p.checked).reduce((s,p)=>s+p.price*p.qty,0);
-    const platLabel=store.platform==='jd'?'京东':store.platform==='tb'?'淘宝':'拼多多';
-    const platColor=store.platform==='jd'?'var(--red)':store.platform==='tb'?'var(--orange)':'var(--pink)';
+  container.innerHTML = Object.entries(groups).map(([si, group]) => {
+    const store = group.store, items = group.items;
+    const total = items.filter(p => p.checked).reduce((s, p) => s + p.price * p.qty, 0);
+    const platLabel = PLATFORMS[store.platform]?.name || '其他';
+    const platIcon = PLATFORMS[store.platform]?.icon || '🏪';
 
-    return`<div class="store-group pop">
-      <div class="store-hdr">
-        <div class="store-name">🏪 ${esc(store.name)} <span class="store-badge" style="background:${platColor}15;color:${platColor}">${platLabel}</span></div>
+    return `<div class="store-group pop${(S.foldedStores||[]).includes(Number(si)) ? ' folded' : ''}" id="storeGrp_${si}">
+      <div class="store-hdr" onclick="toggleStoreFold(${si})">
+        <div class="store-name">${platIcon} ${esc(store.name)} <span class="store-badge" style="background:var(--blue-l);color:var(--blue)">${platLabel}</span><span class="store-fold-arrow">▼</span></div>
         <div class="store-total">¥${total.toFixed(2)}</div>
       </div>
-      <div class="store-items">${items.map(p=>`
-        <div class="store-item">
-          <div class="si-ck ${p.checked?'on':''}" onclick="toggleCk(${p.id})">${p.checked?'✓':''}</div>
+      <div class="store-items">${items.map(p => {
+        const isEditing = S.editingId === p.id;
+        return `<div class="store-item">
+          <div class="si-ck ${p.checked ? 'on' : ''}" onclick="toggleCk(${p.id})">${p.checked ? '✓' : ''}</div>
           <div class="si-info">
             <div class="si-name">${esc(p.name)}</div>
             <div class="si-meta">
-              <span class="si-tag ${p.type==='must'?'must':'fill'}">${p.type==='must'?'必买':'凑单'}</span>
-              ${p.qty>1?`<span style="font-size:10px;color:var(--g500)">×${p.qty}</span>`:''}
+              <span class="si-tag ${p.type === 'must' ? 'must' : 'fill'}">${p.type === 'must' ? '必买' : '凑单'}</span>
+              <span style="font-size:10px;color:var(--g500)">×${p.qty}</span>
             </div>
-            <div class="si-acts">
-              <button class="si-act" onclick="flipType(${p.id})">${p.type==='must'?'→凑单':'→必买'}</button>
-              <button class="si-act dng" onclick="delProd(${p.id})">删除</button>
-            </div>
+            ${isEditing ? `
+              <div class="si-edit-row">
+                <span style="font-size:11px;color:var(--g500)">¥</span>
+                <input class="si-edit-input" id="editPrice_${p.id}" type="number" step="0.01" value="${p.price}">
+                <span style="font-size:11px;color:var(--g500)">×</span>
+                <input class="si-edit-input" id="editQty_${p.id}" type="number" value="${p.qty}" min="1" style="width:50px">
+                <button class="si-edit-save" onclick="saveEdit(${p.id})">✓</button>
+                <button class="si-edit-cancel" onclick="cancelEdit()">✕</button>
+              </div>
+            ` : `
+              <div class="si-qty">
+                <button class="si-qty-btn" onclick="changeQty(${p.id},-1)">−</button>
+                <span class="si-qty-num">${p.qty}</span>
+                <button class="si-qty-btn" onclick="changeQty(${p.id},1)">+</button>
+              </div>
+              <div class="si-acts">
+                <button class="si-act" onclick="startEdit(${p.id})">✏️ 编辑</button>
+                <button class="si-act" onclick="openMove(${p.id})">📦 移店铺</button>
+                <button class="si-act" onclick="flipType(${p.id})">${p.type === 'must' ? '→凑单' : '→必买'}</button>
+                <button class="si-act dng" onclick="delProd(${p.id})">删除</button>
+              </div>
+            `}
           </div>
-          <div class="si-price"><div class="si-up">¥${p.price.toFixed(2)}</div></div>
-        </div>`).join('')}
+          <div class="si-price"><div class="si-up">¥${(p.price * p.qty).toFixed(2)}</div></div>
+        </div>`;
+      }).join('')}
       </div>
     </div>`;
   }).join('');
 }
 
-function renderGlobal(){
-  const r=calc(),card=document.getElementById('globalResult'),bb=document.getElementById('bottomBar');
-  if(!r){card.classList.remove('show');bb.classList.remove('show');document.getElementById('shareBar').classList.remove('show');return}
-  card.classList.add('show');bb.classList.add('show');document.getElementById('shareBar').classList.add('show');
+function toggleStoreFold(si) {
+  const el = document.getElementById('storeGrp_' + si);
+  if (!el) return;
+  el.classList.toggle('folded');
+  // 持久化折叠状态
+  if (!S.foldedStores) S.foldedStores = [];
+  const idx = S.foldedStores.indexOf(Number(si));
+  if (idx >= 0) S.foldedStores.splice(idx, 1);
+  else S.foldedStores.push(Number(si));
+  save();
+}
 
-  document.getElementById('grPrice').innerHTML=`<span class="y">¥</span>${r.finalPrice.toFixed(2)}`;
-  document.getElementById('bbPrice').textContent=`¥${r.finalPrice.toFixed(2)}`;
-  document.getElementById('grSaved').innerHTML=`<span class="y">¥</span>${r.totalDisc.toFixed(2)}`;
-  document.getElementById('grPct').textContent=`省${(r.totalDisc/r.totalOrig*100).toFixed(0)}%`;
+function renderGlobal() {
+  const r = calc(), card = document.getElementById('globalResult'), bb = document.getElementById('bottomBar');
+  if (!r) { card.classList.remove('show'); bb.classList.remove('show'); document.getElementById('shareBar').classList.remove('show'); return; }
+  card.classList.add('show'); bb.classList.add('show'); document.getElementById('shareBar').classList.add('show');
 
-  // Gap (aggregate smallest)
-  const gapEl=document.getElementById('grGap'),gapText=document.getElementById('grGapText'),gapFill=document.getElementById('grGapFill');
-  if(r.schemes.length){
-    const s=r.schemes[0];
-    gapEl.style.display='block';
-    gapText.className='gr-gap-text';
-    gapText.innerHTML=`<strong>${s.store||''}</strong> 再凑 <strong>¥${s.gap.toFixed(2)}</strong> 可多减 <strong>¥${s.extra}</strong>`;
-    gapFill.style.width='50%';gapFill.style.background='linear-gradient(90deg,#FBBF24,#F59E0B)';
-  }else{
-    gapEl.style.display='none';
-  }
+  document.getElementById('grPrice').innerHTML = `<span class="y">¥</span>${r.finalPrice.toFixed(2)}`;
+  document.getElementById('bbPrice').textContent = `¥${r.finalPrice.toFixed(2)}`;
+  document.getElementById('grSaved').innerHTML = `<span class="y">¥</span>${r.totalDisc.toFixed(2)}`;
+  document.getElementById('grPct').textContent = r.totalOrig > 0 ? `省${(r.totalDisc / r.totalOrig * 100).toFixed(0)}%` : '';
 
-  // Disc
-  const disc=document.getElementById('grDisc');
-  if(r.discItems.length){
+  const gapEl = document.getElementById('grGap'), gapText = document.getElementById('grGapText'), gapFill = document.getElementById('grGapFill');
+  if (r.schemes.length) {
+    const best = r.schemes.find(s => s.best) || r.schemes[0];
+    gapEl.style.display = 'block';
+    gapText.className = 'gr-gap-text';
+    gapText.innerHTML = `<strong>${esc(best.store)}</strong> 再凑 <strong>¥${best.gap.toFixed(2)}</strong> 可多减 <strong>¥${best.extra}</strong>`;
+    gapFill.style.width = Math.min(90, (1 - best.gap / (best.gap + 50)) * 100) + '%';
+    gapFill.style.background = 'linear-gradient(90deg,#FBBF24,#F59E0B)';
+  } else { gapEl.style.display = 'none'; }
+
+  const disc = document.getElementById('grDisc');
+  if (r.discItems.length) {
     disc.classList.add('show');
-    disc.innerHTML=r.discItems.map(d=>`<div class="rd-row"><span>${d.name}</span><span class="rd-val">-¥${d.val.toFixed(2)}</span></div>`).join('')+
+    disc.innerHTML = r.discItems.map(d => `<div class="rd-row"><span>${d.name}</span><span class="rd-val">-¥${d.val.toFixed(2)}</span></div>`).join('') +
       `<div class="rd-row rd-total"><span>合计</span><span class="rd-val">-¥${r.totalDisc.toFixed(2)}</span></div>`;
-  }else{disc.classList.remove('show')}
+  } else { disc.classList.remove('show'); }
 
-  // Schemes
-  const sch=document.getElementById('grSchemes'),schList=document.getElementById('grSchemesList');
-  if(r.schemes.length){
+  const sch = document.getElementById('grSchemes'), schList = document.getElementById('grSchemesList');
+  if (r.schemes.length) {
     sch.classList.add('show');
-    schList.innerHTML=r.schemes.map(s=>`<div class="sch-card ${s.best?'best':''}" onclick="showDetail(${s.gap},${s.extra})">
-      ${s.best?'<div class="sch-card-label">⭐ 最划算</div>':''}
-      <div class="sch-card-main">在「${esc(s.store||'')}」再凑 ¥${s.gap.toFixed(2)} 多减 ¥${s.extra}</div>
-      <div class="sch-card-sub">实付 ¥${(r.finalPrice+s.gap-s.extra).toFixed(2)}</div>
-    </div>`).join('');
-  }else{sch.classList.remove('show')}
+    schList.innerHTML = r.schemes.map(s => `
+      <div class="sch-card ${s.best ? 'best' : ''}" onclick="showDetail(${s.gap},${s.extra},'${escJs(s.store||'')}')">
+        ${s.best ? '<div class="sch-card-label">⭐ 最划算</div>' : ''}
+        <div class="sch-card-main">在「${esc(s.store || '')}」再凑 ¥${s.gap.toFixed(2)} 多减 ¥${s.extra}</div>
+        <div class="sch-card-sub">凑后实付 ¥${(r.finalPrice + s.gap - s.extra).toFixed(2)}</div>
+        <span class="sch-card-eff">每花 ¥${s.gap.toFixed(0)} 省 ¥${s.extra}</span>
+      </div>
+    `).join('');
+  } else { sch.classList.remove('show'); }
 
-  if(r.totalDisc>0&&!window._celeb){celebrate();window._celeb=true}
+  if (r.totalDisc > 0 && !window._celeb) { celebrate(); window._celeb = true; }
 }
 
-function renderPrice(){
-  const r=calc(),collapse=document.getElementById('priceCollapse'),rows=document.getElementById('priceRows');
-  if(!r||!r.allBreakdown.length){collapse.classList.remove('show');return}
+function renderPrice() {
+  const r = calc(), collapse = document.getElementById('priceCollapse'), rows = document.getElementById('priceRows');
+  if (!r || !r.allBreakdown.length) { collapse.classList.remove('show'); return; }
   collapse.classList.add('show');
-  rows.innerHTML=r.allBreakdown.map(item=>{
-    const up=item.diff>0.01,down=item.diff<-0.01;
-    return`<div class="price-row"><span class="price-n">${esc(item.name)}</span><span class="price-o">¥${item.orig.toFixed(2)}</span><span class="price-a ${up?'up':down?'down':''}">¥${item.after.toFixed(2)}${up?`<div class="price-d" style="color:var(--pink-d)">⚠贵¥${Math.abs(item.diff).toFixed(2)}</div>`:down?`<div class="price-d" style="color:var(--green)">省¥${Math.abs(item.diff).toFixed(2)}</div>`:''}</span></div>`}).join('');
+  rows.innerHTML = r.allBreakdown.map(item => {
+    const isSaved = item.saved > 0.01, isWorse = item.saved < -0.01;
+    return `<div class="price-row">
+      <span class="price-n">${esc(item.name)}</span>
+      <span class="price-o">¥${item.orig.toFixed(2)}</span>
+      <span class="price-a ${isSaved ? 'better' : isWorse ? 'worse' : ''}">
+        ¥${item.after.toFixed(2)}
+        ${isSaved ? `<div class="price-d" style="color:var(--green)">省¥${item.saved.toFixed(2)}</div>` : isWorse ? `<div class="price-d" style="color:var(--pink-d)">⚠多¥${Math.abs(item.saved).toFixed(2)}</div>` : ''}
+      </span>
+    </div>`;
+  }).join('');
 }
 
-function renderInspire(){
-  const r=calc(),box=document.getElementById('inspireBox'),tags=document.getElementById('inspireTags');
-  if(!r){box.classList.remove('show');return}
-  // Check if any store has a gap
-  const hasGap=r.storeResults.some(sr=>sr.gap>0);
-  if(!hasGap){box.classList.remove('show');return}
+function renderInspire() {
+  const r = calc(), box = document.getElementById('inspireBox'), tags = document.getElementById('inspireTags');
+  if (!r || !r.schemes.length) { box.classList.remove('show'); return; }
   box.classList.add('show');
-  const pick=[...INSPIRE].sort(()=>Math.random()-.5).slice(0,6);
-  tags.innerHTML=pick.map(t=>`<span class="inspire-t" onclick="quickFill('${t}')">${t}</span>`).join('');
+  const bestGap = r.schemes.find(s => s.best)?.gap || r.schemes[0]?.gap || 50;
+  const pick = [...INSPIRE].sort(() => Math.random() - .5).slice(0, 6);
+  tags.innerHTML = pick.map(t => `<span class="inspire-t" onclick="quickFill('${escJs(t)}',${bestGap.toFixed(0)})">${t} ~¥${Math.round(bestGap)}</span>`).join('');
 }
 
 // ===== MODALS =====
-function showDetail(gap,extra){
-  const r=calc();if(!r)return;
-  document.getElementById('detailContent').innerHTML=`
+function showDetail(gap, extra, storeName) {
+  const r = calc(); if (!r) return;
+  document.getElementById('detailContent').innerHTML = `
     <div class="sch-detail"><span class="sch-dl">当前总价</span><span class="sch-dv">¥${r.totalOrig.toFixed(2)}</span></div>
     <div class="sch-detail"><span class="sch-dl">已减</span><span class="sch-dv gr">-¥${r.totalDisc.toFixed(2)}</span></div>
+    <div class="sch-detail"><span class="sch-dl">凑单店铺</span><span class="sch-dv">${esc(storeName)}</span></div>
     <div class="sch-detail"><span class="sch-dl">需再凑</span><span class="sch-dv">¥${gap.toFixed(2)}</span></div>
     <div class="sch-detail"><span class="sch-dl">额外减免</span><span class="sch-dv gr">-¥${extra}</span></div>
-    <div class="sch-detail" style="border-top:2px solid var(--g100);padding-top:14px"><span class="sch-dl" style="font-weight:700">凑后实付</span><span class="sch-dv" style="color:var(--pink-d);font-size:18px">¥${(r.finalPrice+gap-extra).toFixed(2)}</span></div>`;
+    <div class="sch-detail" style="border-top:2px solid var(--g100);padding-top:14px"><span class="sch-dl" style="font-weight:700">凑后实付</span><span class="sch-dv" style="color:var(--pink-d);font-size:18px">¥${(r.finalPrice + gap - extra).toFixed(2)}</span></div>
+    <div class="sch-detail"><span class="sch-dl">凑后总省</span><span class="sch-dv gr">¥${(r.totalDisc + extra).toFixed(2)}</span></div>`;
   document.getElementById('detailModal').classList.add('show');
 }
-function closeDetail(){document.getElementById('detailModal').classList.remove('show')}
-document.getElementById('detailModal').addEventListener('click',e=>{if(e.target.id==='detailModal')closeDetail()});
+function closeDetail() { document.getElementById('detailModal').classList.remove('show'); }
+document.getElementById('detailModal').addEventListener('click', e => { if (e.target.id === 'detailModal') closeDetail(); });
+function togglePrice() { document.getElementById('priceCollapse').classList.toggle('open'); }
 
-function togglePrice(){document.getElementById('priceCollapse').classList.toggle('open')}
+// ===== SHARE =====
+function shareResult() {
+  const r = calc(); if (!r) return;
+  const lines = ['🛒 618凑单结果', ''];
+  const groups = {};
+  S.products.filter(p => p.checked).forEach(p => {
+    const si = p.storeIdx ?? 0;
+    if (!groups[si]) groups[si] = { store: S.stores[si] || { name: '默认' }, items: [] };
+    groups[si].items.push(p);
+  });
+  Object.values(groups).forEach(g => {
+    lines.push(`🏪 ${g.store.name}`);
+    g.items.forEach(p => { lines.push(`  ${p.type === 'must' ? '❤️' : '🎯'} ${p.name} ¥${p.price.toFixed(2)} ×${p.qty}`); });
+    lines.push('');
+  });
+  lines.push(`💰 原价: ¥${r.totalOrig.toFixed(2)}`);
+  r.discItems.forEach(d => lines.push(`  ${d.name}: -¥${d.val.toFixed(2)}`));
+  lines.push(`✅ 实付: ¥${r.finalPrice.toFixed(2)}`);
+  lines.push(`🎉 共省: ¥${r.totalDisc.toFixed(2)}`);
+  if (r.schemes.length) { const best = r.schemes.find(s => s.best) || r.schemes[0]; lines.push(`💡 在「${best.store}」再凑 ¥${best.gap.toFixed(2)} 可多减 ¥${best.extra}`); }
+  const text = lines.join('\n');
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => showToast('✅ 已复制到剪贴板')).catch(() => fallbackCopy(text));
+  } else { fallbackCopy(text); }
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showToast('✅ 已复制到剪贴板'); } catch(e) { showToast('❌ 复制失败'); }
+  document.body.removeChild(ta);
+}
 
 // ===== HELPERS =====
-function toggleCk(id){const p=S.products.find(p=>p.id===id);if(p){p.checked=!p.checked;render()}}
-function flipType(id){const p=S.products.find(p=>p.id===id);if(p){p.type=p.type==='must'?'fill':'must';render()}}
-function delProd(id){S.products=S.products.filter(p=>p.id!==id);window._celeb=false;render()}
-function quickFill(name){
-  // Add to the store with the smallest gap
-  const r=calc();if(!r)return;
-  const gapStore=r.storeResults.find(sr=>sr.gap>0);
-  const storeIdx=gapStore?S.stores.indexOf(gapStore.store):0;
-  const price=gapStore?gapStore.gap:10;
-  autoAdd(name,price,S.stores[storeIdx]?.name||'',S.stores[storeIdx]?.platform||S.platform);
+function toggleCk(id) { const p = S.products.find(p => p.id === id); if (p) { p.checked = !p.checked; render(); } }
+function flipType(id) { const p = S.products.find(p => p.id === id); if (p) { p.type = p.type === 'must' ? 'fill' : 'must'; render(); } }
+function delProd(id) { S.products = S.products.filter(p => p.id !== id); S.editingId = null; window._celeb = false; render(); }
+function changeQty(id, delta) { const p = S.products.find(p => p.id === id); if (!p) return; p.qty = Math.max(1, p.qty + delta); render(); }
+function quickFill(name, targetPrice) {
+  const r = calc(); if (!r) return;
+  const best = r.schemes.find(s => s.best) || r.schemes[0]; if (!best) return;
+  const storeName = best.store;
+  const storeIdx = S.stores.findIndex(s => s.name === storeName);
+  autoAdd(name, targetPrice || best.gap, storeName, S.stores[storeIdx >= 0 ? storeIdx : 0]?.platform || S.platform);
 }
-function resetAll(){if(!confirm('清空所有商品？'))return;S.products=[];S.stores=[];S.nextId=1;window._celeb=false;render()}
-function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function resetAll() {
+  showConfirm('清空所有商品', '确认清空所有商品？此操作不可撤销。', ok => {
+    if (!ok) return;
+    S.products = []; S.stores = []; S.nextId = 1; S.editingId = null; S.foldedStores = []; window._celeb = false; render();
+  });
+}
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+// 用于 JS 字符串上下文（onclick 等），额外转义反斜杠和换行
+function escJs(s) { return esc(s).replace(/\\/g, '&#92;').replace(/\n/g, '\\n').replace(/\r/g, ''); }
 
-function celebrate(){
-  const el=document.getElementById('celebrate');el.classList.add('show');
-  const colors=['#FF6B81','#FFD93D','#6BCB77','#4D96FF','#A855F7','#FF9F43'];
-  for(let i=0;i<35;i++){
-    const c=document.createElement('div');c.className='confetti';
-    c.style.cssText=`left:${Math.random()*100}%;top:-10px;background:${colors[i%colors.length]};width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;border-radius:${Math.random()>.5?'50%':'2px'};animation-delay:${Math.random()*.5}s;animation-duration:${1+Math.random()*1}s`;
+function celebrate() {
+  const el = document.getElementById('celebrate'); el.classList.add('show');
+  const colors = ['#FF6B81','#FFD93D','#6BCB77','#4D96FF','#A855F7','#FF9F43'];
+  for (let i = 0; i < 35; i++) {
+    const c = document.createElement('div'); c.className = 'confetti';
+    c.style.cssText = `left:${Math.random()*100}%;top:-10px;background:${colors[i%colors.length]};width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;border-radius:${Math.random()>.5?'50%':'2px'};animation-delay:${Math.random()*.5}s;animation-duration:${1+Math.random()*1}s`;
     el.appendChild(c);
   }
-  setTimeout(()=>{el.classList.remove('show');el.innerHTML=''},2000);
+  setTimeout(() => { el.classList.remove('show'); el.innerHTML = ''; }, 2000);
 }
 </script>
 </body>
