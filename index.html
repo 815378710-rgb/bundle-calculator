@@ -357,7 +357,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC"
         <div class="toggle-chip" id="tYiJiu" onclick="toggleT('yijiu')">♻️ 以旧换新</div>
         <div class="toggle-chip" id="tDeposit" onclick="toggleT('deposit')">💎 定金膨胀</div>
       </div>
-      <div class="expand" id="e88"><span style="font-size:12px">88VIP</span><select id="v88" onchange="recalc()"><option value="0">不使用</option><option value="5000_400">满5000减400</option><option value="3800_300">满3800减300</option><option value="1000_100">满1000减100</option><option value="500_50">满500减50</option></select></div>
+      <div class="expand" id="e88"><span style="font-size:12px">88VIP</span><select id="v88" onchange="recalc()"><option value="0">不使用</option><option value="5000_400">满5000减400</option><option value="3800_300">满3800减300</option><option value="1000_100">满1000减100</option><option value="500_50">满500减50</option></select><span style="font-size:10px;color:var(--g500)">（按原价判断门槛）</span></div>
       <div class="expand" id="eGuoBu"><span style="font-size:12px">国补</span><select id="vGuoBu" onchange="recalc()"><option value="0">不使用</option><option value="appliance_20">家电一级20%（最高2000）</option><option value="appliance_15">家电二级15%（最高1500）</option><option value="digital_15">数码15%（最高500）</option></select></div>
       <div class="expand" id="eHongBao"><span style="font-size:12px">红包</span><input type="number" id="vHongBao" placeholder="金额" oninput="recalc()"></div>
       <div class="expand" id="eYiJiu"><span style="font-size:12px">以旧换新</span><input type="number" id="vYiJiu" placeholder="补贴" oninput="recalc()"></div>
@@ -674,6 +674,7 @@ function setActivity(key) {
   var platRules = PLATFORMS[S.platform]?.rules || [];
   S.rule = platRules[1] || platRules[0];
   renderActivities(); renderRules(); recalc();
+  showToast('✅ 已切换到「' + act.name + '」规则');
 }
 
 // ===== 持久化 =====
@@ -844,6 +845,7 @@ function parseLink(text) {
 }
 
 function autoAdd(name, price, storeName, platform) {
+  if (!name || !price || price <= 0) return;
   let storeIdx = S.stores.findIndex(s => s.name === storeName);
   if (storeIdx < 0 && storeName) { storeIdx = S.stores.length; S.stores.push({ name: storeName, platform }); }
   if (!storeName) {
